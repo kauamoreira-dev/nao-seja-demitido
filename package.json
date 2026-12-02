@@ -1,0 +1,43 @@
+{
+  "name": "nao-seja-demitido",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "lint": "oxlint src tests scripts",
+    "typecheck": "tsc -b && tsc -p tsconfig.tools.json --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "balance": "tsx scripts/balance.ts",
+    "promo:capturas": "tsx scripts/capture-promo.ts",
+    "promo:assets": "tsx scripts/make-assets.ts",
+    "check": "npm run lint && npm run typecheck && npm run test && npm run build && npm run test:e2e",
+    "docs:roteiro": "tsx scripts/export-roteiro.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
+    "@fontsource/atkinson-hyperlegible": "^5.3.0",
+    "motion": "^14.14.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "jsdom": "^31.0.1",
+    "oxlint": "^1.94.0",
+    "tsx": "^4.23.15",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  },
+  "description": "NÃO SEJA DEMITIDO! — 25 decisões. 5 dias. 1 emprego. Jogo web sobre Engenharia de Requisitos."
+}

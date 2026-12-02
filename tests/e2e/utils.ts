@@ -1,0 +1,37 @@
+import { expect, type Page } from '@playwright/test'
+
+export async function freshStart(page: Page, name = 'Teste') {
+  await page.goto('/')
+  await page.evaluate(() => localStorage.clear())
+  await page.reload()
+  await page.getByRole('button', { name: 'Iniciar expediente' }).click()
+  await page.getByRole('button', { name: 'Continuar' }).click()
+  await page.getByRole('textbox').fill(name)
+  await page.getByRole('button', { name: 'Pendurar o crachá' }).click()
+  await page.getByRole('button', { name: 'Continuar' }).click()
+  await page.getByRole('button', { name: 'Bater o ponto' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Seu primeiro projeto' })).toBeVisible()
+}
+
+const READY = '.choice:not([disabled]), .dayend, .reveal'
+
+/** Joga pela interface seguindo a sequência de alternativas. */
+export async function playPathUI(page: Page, path: string[]) {
+  for (const id of path) {
+    await page.waitForSelector(READY)
+    if (await page.locator('.dayend').isVisible()) await page.getByRole('button', { name: /^Começar / }).click()
+    if (await page.locator('.reveal').isVisible()) return
+    await page.locator(`.choice[data-choice="${id}"]`).click()
+    await page.locator('.outcome .btn--primary').click()
+  }
+  await page.waitForSelector(READY)
+}
+
+export async function savedState(page: Page) {
+  return page.evaluate(() => JSON.parse(localStorage.getItem('nao-seja-demitido:save') ?? 'null')?.state)
+}
+
+export async function noHorizontalScroll(page: Page) {
+  const { sw, cw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }))
+  expect(sw, 'rolagem horizontal').toBeLessThanOrEqual(cw)
+}
