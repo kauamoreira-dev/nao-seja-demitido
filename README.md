@@ -54,7 +54,26 @@ Cada alternativa declara `effects` (mudança nos indicadores), `setFlags` (memó
 
 O projeto é um site estático (Vite). `vercel.json` já define build, pasta de saída e cabeçalhos de cache.
 
-O projeto na Vercel está conectado a este repositório no GitHub: **todo push na `main` publica em produção** automaticamente, e outras branches geram URLs de prévia. Deploy manual, se necessário:
+### Fluxo de publicação
+
+O workflow `.github/workflows/ci.yml` roda a cada push e pull request: lint, typecheck, testes unitários, build e E2E (Chromium + WebKit). **Na `main`, o deploy em produção só acontece se todos os testes passarem.** Pull requests e outras branches só rodam os testes; a Vercel continua gerando URLs de prévia para elas.
+
+Para ativar o deploy pelo GitHub Actions (feito uma vez):
+
+1. Crie um token em https://vercel.com/account/tokens (nome sugerido: `github-actions-nao-seja-demitido`).
+2. Cadastre-o como secret do repositório:
+   ```bash
+   gh secret set VERCEL_TOKEN --repo kauamoreira-dev/nao-seja-demitido
+   ```
+   (o comando pede o valor sem exibi-lo)
+3. Desligue o deploy automático da Vercel na `main`, para que só o Actions publique, adicionando ao `vercel.json`:
+   ```json
+   "git": { "deploymentEnabled": { "main": false } }
+   ```
+
+Enquanto o token não existir, o job de deploy é pulado com um aviso e a Vercel segue publicando a `main` sozinha (sem esperar os testes).
+
+Deploy manual, se necessário:
 
 ```bash
 npx vercel           # prévia
