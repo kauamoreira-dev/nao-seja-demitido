@@ -2,6 +2,8 @@
 
 **25 decisões. 5 dias. 1 emprego.**
 
+**Jogue:** https://nao-seja-demitido.vercel.app
+
 Simulador de sobrevivência corporativa para o navegador. Você acabou de ser contratado(a) pela Sinergia Digital S.A. e precisa sobreviver à primeira semana: um cliente que muda de ideia, um chefe que pergunta se "isso não fica pronto até sexta?", uma colega que sabe das coisas e uma moça do RH que sorri o tempo todo.
 
 Por trás do humor, cada situação é um conceito de **Engenharia de Requisitos** — stakeholders, elicitação, priorização, gestão de mudanças, verificação, validação e critérios de aceitação.
@@ -51,6 +53,8 @@ Cada alternativa declara `effects` (mudança nos indicadores), `setFlags` (memó
 ## Publicação na Vercel
 
 O projeto é um site estático (Vite). `vercel.json` já define build, pasta de saída e cabeçalhos de cache.
+
+O projeto na Vercel está conectado a este repositório no GitHub: **todo push na `main` publica em produção** automaticamente, e outras branches geram URLs de prévia. Deploy manual, se necessário:
 
 ```bash
 npx vercel           # prévia
