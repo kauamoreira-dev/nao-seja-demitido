@@ -58,20 +58,7 @@ O projeto é um site estático (Vite). `vercel.json` já define build, pasta de 
 
 O workflow `.github/workflows/ci.yml` roda a cada push e pull request: lint, typecheck, testes unitários, build e E2E (Chromium + WebKit). **Na `main`, o deploy em produção só acontece se todos os testes passarem.** Pull requests e outras branches só rodam os testes; a Vercel continua gerando URLs de prévia para elas.
 
-Para ativar o deploy pelo GitHub Actions (feito uma vez):
-
-1. Crie um token em https://vercel.com/account/tokens (nome sugerido: `github-actions-nao-seja-demitido`).
-2. Cadastre-o como secret do repositório:
-   ```bash
-   gh secret set VERCEL_TOKEN --repo kauamoreira-dev/nao-seja-demitido
-   ```
-   (o comando pede o valor sem exibi-lo)
-3. Desligue o deploy automático da Vercel na `main`, para que só o Actions publique, adicionando ao `vercel.json`:
-   ```json
-   "git": { "deploymentEnabled": { "main": false } }
-   ```
-
-Enquanto o token não existir, o job de deploy é pulado com um aviso e a Vercel segue publicando a `main` sozinha (sem esperar os testes).
+O deploy automático nativo da Vercel está desligado para a `main` (`git.deploymentEnabled.main: false` no `vercel.json`): quem publica em produção é o GitHub Actions, com o secret `VERCEL_TOKEN` do repositório. Para trocar o token, gere um novo em https://vercel.com/account/tokens e rode `gh secret set VERCEL_TOKEN --repo kauamoreira-dev/nao-seja-demitido` num terminal interativo.
 
 Deploy manual, se necessário:
 
