@@ -155,7 +155,7 @@ test.describe('áudio e compartilhamento', () => {
     expect(await page.evaluate(() => (window as unknown as { __ac: number }).__ac)).toBe(1)
   })
 
-  test('sem Web Share, "Compartilhar" copia o link; "Copiar link" funciona', async ({ page, context }) => {
+  test('sem Web Share, "Compartilhar" copia o link; "Copiar link" funciona', async ({ page, context, baseURL }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'share', { value: undefined, configurable: true })
@@ -168,7 +168,8 @@ test.describe('áudio e compartilhamento', () => {
     await expect(page.locator('.share-feedback')).toContainText('Copiamos o texto com o link')
     await page.getByRole('button', { name: 'Copiar link' }).click()
     await expect(page.locator('.share-feedback')).toHaveText('Link copiado!')
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^http:\/\/localhost/)
+    // O link copiado é o endereço de onde o jogo está rodando (localhost nos testes, o domínio em produção).
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(new URL('/', baseURL).href)
   })
 
   test('com Web Share, compartilha o card como arquivo', async ({ page }) => {

@@ -83,3 +83,33 @@ jobs:
           vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
           vercel build --prod --token="$VERCEL_TOKEN"
           vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+
+  verificar-producao:
+    name: Verificar produção (pós-deploy)
+    needs: deploy-producao
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BASE_URL: https://nao-seja-demitido.vercel.app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Partida, salvamento e compartilhamento no site publicado
+        # Poucos testes e um navegador por vez: valida a produção sem gerar tráfego que pareça abuso.
+        run: >
+          npx playwright test --workers=1
+          tests/e2e/smoke.spec.ts tests/e2e/game.spec.ts
+          -g "tela inicial|partida inteira|recupera a partida|Copiar link"
+      - name: Traces (só em falha)
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: playwright-producao
+          path: test-results/
+          retention-days: 7
