@@ -103,3 +103,103 @@ export function DeskEdge() {
     </svg>
   )
 }
+
+/** Cantina: azulejos, quadro de pratos do dia e luminárias. */
+export function RestaurantWall() {
+  return (
+    <svg className="office-wall" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden>
+      <rect width="400" height="260" fill="#F2E3C6" />
+      <g stroke="#E0CBA4" strokeWidth={2}>
+        {Array.from({ length: 12 }, (_, i) => (
+          <path key={`v${i}`} d={`M${i * 36} 150 V214`} />
+        ))}
+        <path d="M0 150h400M0 182h400" />
+      </g>
+      <rect y="214" width="400" height="46" fill="#B5553A" />
+      <path d="M0 214h400M0 150h400" stroke={INK} strokeWidth={3} />
+      {/* quadro de pratos do dia */}
+      <g transform="translate(24 24) rotate(-2)">
+        <rect width="112" height="104" rx="4" fill="#2E3B32" stroke="#8B5A2B" strokeWidth={6} />
+        <text x="56" y="24" textAnchor="middle" fill="#F5F1E8" fontFamily="'Bricolage Grotesque Variable', sans-serif" fontWeight={800} fontSize={13}>
+          HOJE
+        </text>
+        <g fill="#F5F1E8" fontFamily="'Atkinson Hyperlegible', sans-serif" fontSize={10}>
+          <text x="12" y="46">Parmegiana</text>
+          <text x="12" y="62">Lasanha</text>
+          <text x="12" y="78">Feijoada*</text>
+          <text x="12" y="94" fill="#FACC15">*só sábado</text>
+        </g>
+      </g>
+      {/* luminárias */}
+      {[220, 320].map((x) => (
+        <g key={x}>
+          <path d={`M${x} 0v34`} stroke={INK} strokeWidth={2} />
+          <path d={`M${x - 22} 54 q22 -26 44 0 z`} fill="#FF6257" stroke={INK} strokeWidth={3} strokeLinejoin="round" />
+          <ellipse cx={x} cy="58" rx="9" ry="5" fill="#FACC15" />
+        </g>
+      ))}
+      {/* garrafas na prateleira */}
+      <path d="M250 112h130" stroke="#8B5A2B" strokeWidth={6} />
+      {[262, 284, 306, 334, 360].map((x, i) => (
+        <rect key={x} x={x} y={i % 2 ? 82 : 88} width="12" height={i % 2 ? 30 : 24} rx="3" fill={i % 3 ? '#3E7D4E' : '#7A1F1A'} stroke={INK} strokeWidth={2} />
+      ))}
+    </svg>
+  )
+}
+
+/** Mercado: prateleiras coloridas e placas de oferta. */
+export function MarketWall() {
+  const colors = ['#FF6257', '#FACC15', '#3D6FB6', '#3E7D4E', '#F5F1E8']
+  return (
+    <svg className="office-wall" viewBox="0 0 400 260" preserveAspectRatio="xMidYMax slice" aria-hidden>
+      <rect width="400" height="260" fill="#E9EEF0" />
+      <rect y="214" width="400" height="46" fill="#C9CFD2" />
+      <path d="M0 214h400" stroke={INK} strokeWidth={3} />
+      {/* prateleiras */}
+      {[60, 112, 164].map((y, r) => (
+        <g key={y}>
+          {Array.from({ length: 14 }, (_, i) => (
+            <rect
+              key={i}
+              x={8 + i * 28}
+              y={y - (i % 3 === 0 ? 34 : 26)}
+              width="22"
+              height={i % 3 === 0 ? 34 : 26}
+              rx="3"
+              fill={colors[(i + r) % colors.length]}
+              stroke={INK}
+              strokeWidth={2}
+            />
+          ))}
+          <rect x="0" y={y} width="400" height="8" fill="#9AA3A8" stroke={INK} strokeWidth={2} />
+        </g>
+      ))}
+      {/* placas de oferta */}
+      <g transform="translate(40 4) rotate(-6)">
+        <rect width="86" height="40" rx="4" fill="#FACC15" stroke={INK} strokeWidth={3} />
+        <text x="43" y="27" textAnchor="middle" fill="#C2261B" fontFamily="'Bricolage Grotesque Variable', sans-serif" fontWeight={800} fontSize={17}>
+          OFERTA!
+        </text>
+      </g>
+      <g transform="translate(286 0) rotate(5)">
+        <rect width="80" height="36" rx="4" fill="#FF6257" stroke={INK} strokeWidth={3} />
+        <text x="40" y="24" textAnchor="middle" fill="#fff" fontFamily="'Bricolage Grotesque Variable', sans-serif" fontWeight={800} fontSize={15}>
+          LEVE 3
+        </text>
+      </g>
+    </svg>
+  )
+}
+
+/** Balcão do caixa em primeiro plano, com esteira. */
+export function CheckoutEdge() {
+  return (
+    <svg className="desk-edge" viewBox="0 0 400 44" preserveAspectRatio="none" aria-hidden>
+      <rect y="6" width="400" height="38" fill="#3A3A40" />
+      <path d="M0 6h400" stroke={INK} strokeWidth={4} />
+      {Array.from({ length: 20 }, (_, i) => (
+        <path key={i} d={`M${i * 20 + 4} 12 v10`} stroke="#5A5A62" strokeWidth={3} />
+      ))}
+    </svg>
+  )
+}

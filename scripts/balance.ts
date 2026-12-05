@@ -1,17 +1,17 @@
 // Simulação de balanceamento: roda milhares de partidas com estratégias diferentes
 // e mostra a distribuição de finais. Uso: npx tsx scripts/balance.ts
-import { SCENES } from '../src/content/scenes'
+import { PROFESSIONS } from '../src/content/professions'
 import { currentScene, newGame, reduce, resolveChoice } from '../src/engine/engine'
 import { performance } from '../src/engine/rules'
 import type { Choice, EndingId, GameState } from '../src/engine/types'
 
 type Strategy = (s: GameState, choices: Choice[]) => Choice
 
-function play(strategy: Strategy): GameState {
-  let s = reduce(newGame(), { type: 'beginWork' })
+function play(strategy: Strategy, prof: GameState['professionId']): GameState {
+  let s = reduce(newGame(prof), { type: 'beginWork' })
   let guard = 0
   while (s.status !== 'ended' && guard++ < 200) {
-    if (s.status === 'dayEnd') s = reduce(s, { type: 'nextDay' })
+    if (s.status === 'break') s = reduce(s, { type: 'nextPart' })
     else if (s.phase === 'outcome') s = reduce(s, { type: 'continue' })
     else {
       const scene = currentScene(s)
@@ -34,6 +34,7 @@ const strategies: Record<string, Strategy> = {
   'sempre arriscado': byPractice('risco'),
   'agradar chefe': greedy((s, c) => resolveChoice(c, s).effects.chefe ?? 0),
   'agradar cliente': greedy((s, c) => resolveChoice(c, s).effects.cliente ?? 0),
+  'gastar energia': greedy((s, c) => -(resolveChoice(c, s).effects.energia ?? 0)),
   'poupar energia': greedy((s, c) => resolveChoice(c, s).effects.energia ?? 0),
   'guloso desempenho': greedy((s, c) => {
     const e = resolveChoice(c, s).effects
@@ -49,6 +50,9 @@ const strategies: Record<string, Strategy> = {
 }
 
 const N = Number(process.argv[2] ?? 4000)
+for (const pack of PROFESSIONS) {
+console.log(`
+=== ${pack.name} ===`)
 for (const [name, strat] of Object.entries(strategies)) {
   const counts: Partial<Record<EndingId, number>> = {}
   let early = 0
@@ -57,10 +61,10 @@ for (const [name, strat] of Object.entries(strategies)) {
   const runs = deterministic ? 1 : N
   let sample: GameState | null = null
   for (let i = 0; i < runs; i++) {
-    const s = play(strat)
+    const s = play(strat, pack.id)
     sample = s
     counts[s.ending!] = (counts[s.ending!] ?? 0) + 1
-    if (s.history.length < SCENES.length) early++
+    if (s.history.length < pack.scenes.length) early++
     perfSum += performance(s.stats)
   }
   const dist = Object.entries(counts)
@@ -71,4 +75,5 @@ for (const [name, strat] of Object.entries(strategies)) {
     `${name.padEnd(20)} ${dist}  | antecipado ${((early / runs) * 100).toFixed(0)}% | perf média ${(perfSum / runs).toFixed(0)}` +
       (deterministic ? ` | final ${JSON.stringify(st)} em ${sample!.history.length} decisões` : ''),
   )
+}
 }

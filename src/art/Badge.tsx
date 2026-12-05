@@ -31,13 +31,14 @@ export function PlayerFace({ mood = 'neutro' }: { mood?: 'neutro' | 'feliz' | 't
 
 export function Badge({
   name,
-  role = 'Novato(a) — em experiência',
+  role = 'Em experiência',
   mood = 'neutro',
   lanyard = '#FACC15',
   width = 180,
   className,
   stampText,
   stampColor = '#FF6257',
+  company = 'SINERGIA DIGITAL',
 }: {
   name: string
   role?: string
@@ -47,6 +48,7 @@ export function Badge({
   className?: string
   stampText?: string
   stampColor?: string
+  company?: string
 }) {
   const display = name.trim() || 'Novato(a)'
   const clipId = `badge-photo-${useId().replace(/:/g, '')}`
@@ -69,8 +71,8 @@ export function Badge({
       <rect x="14" y="78" width="152" height="196" rx="12" fill="#fff" stroke={INK} strokeWidth={4} />
       <rect x="14" y="78" width="152" height="34" rx="12" fill={INK} />
       <rect x="14" y="98" width="152" height="14" fill={INK} />
-      <text x="90" y="101" textAnchor="middle" fill="#FACC15" fontFamily="'Bricolage Grotesque Variable', sans-serif" fontWeight={800} fontSize={13}>
-        SINERGIA DIGITAL
+      <text x="90" y="101" textAnchor="middle" fill="#FACC15" fontFamily="'Bricolage Grotesque Variable', sans-serif" fontWeight={800} fontSize={company.length > 16 ? 11 : 13}>
+        {company}
       </text>
       <rect x="40" y="122" width="100" height="92" rx="6" fill="#F5F1E8" stroke={INK} strokeWidth={3} />
       <clipPath id={clipId}>

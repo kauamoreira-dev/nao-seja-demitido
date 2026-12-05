@@ -426,146 +426,6 @@ button {
   text-align: right;
 }
 
-/* ---------- Introdução ---------- */
-
-.intro {
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  padding: 18px var(--gutter) 24px;
-  gap: 22px;
-}
-@media (min-width: 700px) {
-  .intro {
-    min-height: calc(100dvh - 64px);
-  }
-}
-.intro-progress {
-  display: flex;
-  gap: 6px;
-}
-.intro-progress span {
-  flex: 1;
-  height: 8px;
-  border-radius: 4px;
-  border: 2px solid var(--ink);
-  background: var(--paper);
-}
-.intro-progress .is-on {
-  background: var(--ink);
-}
-.intro-step {
-  flex: 1;
-  padding-top: 18px;
-}
-.intro-step h1 {
-  font-size: 2rem;
-  margin-bottom: 14px;
-}
-.intro-actions {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 12px;
-}
-.badge-step {
-  display: grid;
-  justify-items: center;
-  gap: 14px;
-  text-align: center;
-}
-.badge-preview {
-  filter: drop-shadow(0 6px 0 rgba(23, 23, 23, 0.15));
-}
-.field {
-  display: grid;
-  gap: 6px;
-  width: 100%;
-  text-align: left;
-  font-weight: 700;
-}
-.field input {
-  font: inherit;
-  font-size: 1.15rem;
-  min-height: 54px;
-  padding: 10px 14px;
-  border: 3px solid var(--ink);
-  border-radius: 12px;
-  background: var(--paper);
-  box-shadow: inset 3px 3px 0 rgba(23, 23, 23, 0.08);
-}
-.fine {
-  font-size: 0.9rem;
-  color: var(--muted);
-}
-.cast-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 12px;
-}
-.cast-card {
-  display: grid;
-  grid-template-columns: 84px 1fr;
-  gap: 12px;
-  align-items: center;
-  padding: 10px 12px 10px 6px;
-  border-bottom: 2px dashed var(--line);
-}
-.cast-card .portrait {
-  width: 84px;
-  height: 84px;
-}
-.cast-name {
-  font-family: var(--display);
-  font-weight: 800;
-  font-size: 1.25rem;
-}
-.cast-name span {
-  font-family: var(--body);
-  font-size: 0.85rem;
-  font-weight: 700;
-  background: var(--ink);
-  color: var(--cream);
-  border-radius: 4px;
-  padding: 1px 6px;
-  vertical-align: 3px;
-  margin-left: 4px;
-}
-.cast-quote {
-  font-weight: 700;
-  margin-top: 2px;
-}
-.cast-bio {
-  font-size: 0.92rem;
-  color: var(--muted);
-}
-.rules-step {
-  display: grid;
-  gap: 14px;
-}
-.rules-stats {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 10px;
-}
-.rules-stats li {
-  display: grid;
-  grid-template-columns: 40px 1fr;
-  align-items: center;
-  gap: 10px;
-}
-.rules-stats svg {
-  width: 40px;
-  height: 40px;
-  padding: 6px;
-  border: 2.5px solid var(--ink);
-  border-radius: 10px;
-  background: var(--yellow);
-}
-
 /* ---------- Barra superior e indicadores ---------- */
 
 .game {
@@ -596,51 +456,6 @@ button {
   display: flex;
   gap: 6px;
 }
-.week ol {
-  display: flex;
-  gap: 3px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-family: var(--display);
-  font-weight: 800;
-  font-size: 0.85rem;
-}
-.week li {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 7px;
-  border-radius: 7px;
-  opacity: 0.55;
-}
-.week li.is-past {
-  opacity: 0.75;
-  text-decoration: line-through;
-  text-decoration-thickness: 2px;
-}
-.week li.is-today {
-  opacity: 1;
-  background: var(--yellow);
-  color: var(--ink);
-}
-.week-dots {
-  display: inline-flex;
-  gap: 3px;
-}
-.week-dots i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  border: 1.5px solid var(--ink);
-}
-.week-dots i.done {
-  background: var(--ink);
-}
-.week-dots i.now {
-  background: var(--coral);
-}
-
 .hud {
   position: sticky;
   top: 56px;
@@ -1840,17 +1655,14 @@ button {
   body {
     font-size: 16px;
   }
+  .intro-actions {
+    grid-template-columns: auto 1fr;
+  }
   .hud-label {
     font-size: 0.64rem;
   }
   .hud-label svg {
     display: none;
-  }
-  .week li {
-    padding: 4px 5px;
-  }
-  .week ol {
-    font-size: 0.78rem;
   }
   .title-hero {
     height: 220px;
@@ -1873,4 +1685,374 @@ button {
   .confetti {
     display: none;
   }
+}
+
+/* ==========================================================================
+   v2 — profissões
+   ========================================================================== */
+
+/* ---------- Escolha de profissão ---------- */
+
+.select {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px var(--gutter) 24px;
+}
+@media (min-width: 700px) {
+  .select {
+    min-height: calc(100dvh - 64px);
+  }
+}
+.select-head h1 {
+  font-size: clamp(2rem, 9vw, 2.6rem);
+}
+.select-head p {
+  margin-top: 6px;
+  color: var(--muted);
+}
+.select-head .select-score {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 3px 10px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.jobs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.job {
+  position: relative;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px 0 0;
+  min-height: 112px;
+  text-align: left;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: var(--shadow-lg);
+  cursor: pointer;
+  overflow: hidden;
+  touch-action: manipulation;
+  transition:
+    transform 0.08s ease,
+    box-shadow 0.08s ease;
+}
+.job:active {
+  transform: translate(4px, 4px);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+@media (hover: hover) {
+  .job:hover {
+    background: #fff7cc;
+  }
+}
+.job-portrait {
+  align-self: stretch;
+  display: grid;
+  place-items: end center;
+  border-right: 3px solid var(--ink);
+  overflow: hidden;
+}
+.job--programador .job-portrait {
+  background: var(--yellow);
+}
+.job--garcom .job-portrait {
+  background: var(--coral);
+}
+.job--caixa .job-portrait {
+  background: #9cc3e6;
+}
+.job-portrait svg {
+  margin-bottom: -6px;
+}
+.job-text {
+  display: grid;
+  gap: 4px;
+  padding: 12px 0;
+}
+.job-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 1.35rem;
+  line-height: 1.1;
+}
+.job-pitch {
+  font-size: 0.95rem;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.job-best {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 1px 7px;
+  border: 2.5px solid currentColor;
+  border-radius: 5px;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 0.72rem;
+  letter-spacing: 0.03em;
+  transform: rotate(6deg);
+  background: var(--paper);
+}
+.job-best--vitoria {
+  color: var(--ink);
+  background: var(--yellow);
+}
+.job-best--neutro {
+  color: var(--ink);
+}
+.job-best--derrota {
+  color: var(--coral-ink);
+}
+.job:has(.job-best) .job-name {
+  padding-right: 84px;
+}
+.select-back {
+  align-self: center;
+  margin-top: auto;
+}
+
+/* ---------- Briefing ---------- */
+
+.briefing {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px var(--gutter) 24px;
+}
+@media (min-width: 700px) {
+  .briefing {
+    min-height: calc(100dvh - 64px);
+  }
+}
+.briefing-company {
+  display: inline-block;
+  padding: 2px 10px;
+  background: var(--ink);
+  color: var(--yellow);
+  font-weight: 700;
+  font-size: 0.9rem;
+  border-radius: 4px;
+}
+.briefing-head h1 {
+  font-size: clamp(2.3rem, 11vw, 3rem);
+  margin: 8px 0 6px;
+}
+.cast-row {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+.cast-row li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+}
+.cast-row .portrait {
+  background: var(--yellow);
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  width: 84px;
+  height: 84px;
+}
+.cast-row .cast-name {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 1rem;
+  margin-top: 4px;
+}
+.cast-role {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.cast-row .cast-quote {
+  font-size: 0.82rem;
+  line-height: 1.3;
+  font-weight: 700;
+}
+.badge-row {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  align-items: center;
+  gap: 14px;
+}
+.badge-row .field small {
+  font-weight: 400;
+  color: var(--muted);
+}
+.briefing .intro-actions {
+  margin-top: auto;
+}
+
+/* ---------- Barra com profissão e progresso ---------- */
+
+.topbar-job {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.job-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.progress-dots {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.progress-dots li {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--cream);
+  opacity: 0.6;
+}
+.progress-dots li.gap {
+  margin-left: 5px;
+}
+.progress-dots li.done {
+  background: var(--cream);
+  opacity: 1;
+}
+.progress-dots li.now {
+  background: var(--coral);
+  border-color: var(--coral);
+  opacity: 1;
+  transform: scale(1.25);
+}
+@media (max-width: 380px) {
+  .progress-dots li {
+    width: 6px;
+    height: 6px;
+  }
+  .job-chip {
+    font-size: 0.78rem;
+    padding: 4px 7px;
+  }
+}
+
+/* ---------- Resultado: próximos passos ---------- */
+
+.results-next {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 18px var(--gutter);
+  border-bottom: 3px solid var(--ink);
+  background: var(--yellow);
+}
+.results-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Ações da introdução (botão voltar + principal) e regras dos indicadores. */
+.intro-actions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+}
+.field {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  font-weight: 700;
+}
+.field input {
+  font: inherit;
+  font-size: 1.1rem;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: inset 3px 3px 0 rgba(23, 23, 23, 0.08);
+  width: 100%;
+}
+.rules-stats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  font-size: 0.95rem;
+}
+.rules-stats li {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  align-items: center;
+  gap: 10px;
+}
+.rules-stats svg {
+  width: 36px;
+  height: 36px;
+  padding: 6px;
+  border: 2.5px solid var(--ink);
+  border-radius: 10px;
+  background: var(--yellow);
+}
+
+/* Relógio digital no canto (cantina e mercado), para não cobrir o personagem. */
+.stage-time {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  padding: 2px 10px;
+  background: var(--ink);
+  color: #7cf29a;
+  border: 2.5px solid var(--ink);
+  border-radius: 6px;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+}
+.stage--mercado .stage-time,
+.stage--restaurante .stage-time {
+  left: auto;
+  right: 10px;
+  transform: none;
 }

@@ -3,17 +3,17 @@ import { useEffect, useRef } from 'react'
 import { play } from '../audio/sfx'
 import { StatIcon } from '../art/Icons'
 import { Portrait } from '../art/Portrait'
-import { DAY_NAMES, DAY_THEMES, SCENES } from '../content/scenes'
+import { STAT_LABEL } from '../content/labels'
+import { getProfession } from '../content/professions'
 import { STAT_KEYS, sumEffects } from '../engine/rules'
 import type { GameState } from '../engine/types'
-import { STAT_LABEL } from '../content/labels'
 import { DeltaList } from './StatsHud'
 
-export function DayEnd({ state, onNext }: { state: GameState; onNext: () => void }) {
-  const night = state.lastNight
-  const names: readonly string[] = DAY_NAMES
-  const day = night?.day ?? 1
-  const btnRef = useRef<HTMLButtonElement>(null)
+/** Intervalo entre os dois turnos: resumo, recuperação de energia e prévia do que vem. */
+export function BreakScreen({ state, onNext }: { state: GameState; onNext: () => void }) {
+  const pack = getProfession(state.professionId)
+  const brk = state.lastBreak
+  const part = brk?.part ?? 1
   const headRef = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
@@ -22,20 +22,25 @@ export function DayEnd({ state, onNext }: { state: GameState; onNext: () => void
     play('page')
   }, [])
 
-  const todays = state.history.filter((h) => SCENES.find((s) => s.id === h.sceneId)?.day === day)
-  const dayDelta = sumEffects(...todays.map((h) => h.delta))
-  const warned = state.flags.includes(`aviso-rh-${day}`)
-  const pressure = { ...(night?.pressure ?? {}) }
+  const partScenes = pack.scenes.filter((s) => s.part === part)
+  const todays = state.history.filter((h) => partScenes.some((s) => s.id === h.sceneId))
+  const turnDelta = sumEffects(...todays.map((h) => h.delta))
+  const overtime = todays.some((h) => partScenes.find((s) => s.id === h.sceneId)?.choices.find((c) => c.id === h.choiceId)?.overtime)
+  const warned = state.flags.includes(`aviso-${part}`)
+  const pressure = { ...(brk?.pressure ?? {}) }
   delete pressure.energia
+  const next = part === 1 ? pack.parts[1] : undefined
 
   return (
     <div className="dayend">
       <motion.div className="punchcard" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 140, damping: 18 }}>
-        <p className="punch-kicker">Cartão de ponto · {DAY_NAMES[day - 1]}</p>
+        <p className="punch-kicker">
+          {pack.name} · {pack.parts[part - 1].name}
+        </p>
         <h1 ref={headRef} tabIndex={-1}>
-          Fim do expediente
+          {pack.breakName}
         </h1>
-        <p className="punch-theme">“{DAY_THEMES[day - 1].title}” — dia {day} de 5 concluído.</p>
+        <p className="punch-theme">Metade do caminho: 5 de 10 decisões.</p>
 
         <motion.div
           className="punch-hole"
@@ -45,11 +50,11 @@ export function DayEnd({ state, onNext }: { state: GameState; onNext: () => void
           transition={{ delay: 0.5, type: 'spring', stiffness: 600, damping: 14 }}
           onAnimationStart={() => play('stamp')}
         >
-          18:00
+          PAUSA
         </motion.div>
 
-        <h2>Como foi o dia</h2>
-        <DeltaList delta={dayDelta} />
+        <h2>Como foi o turno</h2>
+        <DeltaList delta={turnDelta} />
 
         <h2>Seus indicadores agora</h2>
         <ul className="punch-stats">
@@ -64,10 +69,8 @@ export function DayEnd({ state, onNext }: { state: GameState; onNext: () => void
 
         <div className="night">
           <p>
-            <strong>À noite:</strong> você recuperou <strong>+{night?.recovered ?? 0} de energia</strong>
-            {state.history.some((h) => SCENES.find((s) => s.id === h.sceneId)?.day === day && SCENES.find((s) => s.id === h.sceneId)?.choices.find((c) => c.id === h.choiceId)?.overtime)
-              ? ' — menos do que o normal, porque o trabalho invadiu o seu descanso.'
-              : '.'}
+            <strong>Na pausa:</strong> você recuperou <strong>+{brk?.recovered ?? 0} de energia</strong>
+            {overtime ? ', menos do que o normal, porque o trabalho invadiu o seu descanso.' : '.'}
           </p>
           <p>
             <strong>Enquanto isso:</strong> as expectativas subiram e pequenos problemas se acumularam.
@@ -77,21 +80,21 @@ export function DayEnd({ state, onNext }: { state: GameState; onNext: () => void
 
         {warned && (
           <div className="warning" role="alert">
-            <Portrait who="patricia" expression="preocupado" size={56} decorative />
+            <Portrait who={pack.bossId} expression="bravo" size={56} decorative />
             <p>
-              <strong>Comunicado do RH:</strong> “Oi! O Roberto comentou que a confiança dele em você está baixa. Nada demais. Só… fica de olho, tá?”
+              <strong>Atenção:</strong> {pack.bossWarning}
             </p>
           </div>
         )}
 
-        {day < 5 && (
+        {next && (
           <p className="teaser">
-            <strong>Amanhã, {names[day]?.toLowerCase()}:</strong> {(DAY_THEMES as readonly { teaser: string }[])[day]?.teaser}
+            <strong>A seguir, {next.name.toLowerCase()}:</strong> {next.teaser}
           </p>
         )}
 
-        <button ref={btnRef} type="button" className="btn btn--primary btn--wide" onClick={onNext}>
-          Começar {names[day]?.toLowerCase() ?? 'o próximo dia'}
+        <button type="button" className="btn btn--primary btn--wide" onClick={onNext}>
+          Voltar ao trabalho
         </button>
       </motion.div>
     </div>

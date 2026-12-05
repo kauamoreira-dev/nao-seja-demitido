@@ -1,18 +1,20 @@
 # NÃO SEJA DEMITIDO!
 
-**25 decisões. 5 dias. 1 emprego.**
+**3 profissões. 10 decisões. 1 emprego.**
 
 **Jogue:** https://nao-seja-demitido.vercel.app
 
-Simulador de sobrevivência corporativa para o navegador. Você acabou de ser contratado(a) pela Sinergia Digital S.A. e precisa sobreviver à primeira semana: um cliente que muda de ideia, um chefe que pergunta se "isso não fica pronto até sexta?", uma colega que sabe das coisas e uma moça do RH que sorri o tempo todo.
+Escolha um emprego e tente sobreviver ao primeiro expediente:
 
-Por trás do humor, cada situação é um conceito de **Engenharia de Requisitos** — stakeholders, elicitação, priorização, gestão de mudanças, verificação, validação e critérios de aceitação.
+- **Programador** — um cliente que muda de ideia, um chefe com pressa e um app de padaria para entregar.
+- **Garçom** — sábado lotado, cozinha atrasada e um cliente que pede "o de sempre".
+- **Operador de caixa** — fila até o açougue, sistema travando e uma melancia sem código de barras.
 
-- 25 situações, 5 dias, 3 alternativas por situação
-- 4 indicadores, consequências imediatas e futuras, memória de escolhas
-- 6 finais: Funcionário do mês, Promovido, Efetivado, Última chance, Demitido e Esgotado
-- Progresso salvo no aparelho, sem cadastro, sem anúncios, sem coleta de dados
-- Card de resultado para compartilhar no Instagram e TikTok
+Cada profissão tem 10 decisões com 3 alternativas, um intervalo no meio, consequências que voltam mais tarde e 4 finais: **Promovido**, **Sobreviveu**, **Demitido** ou **Esgotado**. A tela de escolha guarda o seu melhor resultado em cada profissão, para dar vontade de tentar a próxima.
+
+Sem cadastro, sem anúncios, sem coleta de dados. O progresso fica salvo no aparelho.
+
+> A versão 1 (semana completa do programador, 25 decisões) está preservada na tag `v1.0.0`.
 
 ## Rodando localmente
 
@@ -44,9 +46,12 @@ npm run dev          # http://localhost:5173
 
 Todo o texto está em `src/content/`:
 
-- `scenes/day1.ts` … `day5.ts` — as 25 situações
-- `characters.ts` — personagens
-- `endings.ts` — textos dos finais
+- `professions/*.scenes.ts`: as 10 situações de cada profissão
+- `professions/index.ts`: empresa, elenco, turnos e textos dos finais de cada profissão
+- `characters.ts`: personagens
+- `endings.ts`: título, carimbo e critério dos 4 finais
+
+Para criar uma profissão nova: um arquivo de cenas + um pacote em `professions/index.ts` + o visual dos personagens em `src/art/Portrait.tsx` (o gerador `SPECS` monta um personagem a partir de cabelo, roupa e acessórios).
 
 Cada alternativa declara `effects` (mudança nos indicadores), `setFlags` (memória), `variants` (ajustes quando uma condição é verdadeira) e `delayed` (consequências em situações futuras). As regras numéricas ficam em `src/engine/rules.ts`. Depois de editar, rode `npm test` e `npm run balance`.
 
@@ -75,7 +80,7 @@ Para que as tags Open Graph tenham URL absoluta (exigido por WhatsApp, Facebook 
 
 - [docs/REQUISITOS.md](docs/REQUISITOS.md) — análise de requisitos, funcionais e não funcionais
 - [docs/REGRAS.md](docs/REGRAS.md) — regras de pontuação, dias, finais e balanceamento
-- [docs/ROTEIRO.md](docs/ROTEIRO.md) — as 25 situações completas
+- [docs/ROTEIRO.md](docs/ROTEIRO.md) — as 30 situações (10 por profissão), geradas do código
 - [docs/DECISOES.md](docs/DECISOES.md) — arquitetura, direção de arte, decisões e problemas corrigidos
 - [promo/README.md](promo/README.md) — materiais para o vídeo
 

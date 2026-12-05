@@ -63,6 +63,6 @@ describe('compartilhamento', () => {
     const t = buildShareText('Fui PROMOVIDO na primeira semana.', 78)
     expect(t).toContain('PROMOVIDO')
     expect(t).toContain('78/100')
-    expect(t).toContain('Você sobrevive')
+    expect(t).toContain('Qual profissão você aguenta?')
   })
 })

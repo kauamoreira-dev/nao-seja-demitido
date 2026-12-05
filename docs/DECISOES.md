@@ -1,11 +1,26 @@
 # Decisões técnicas e de design
 
-## Arquitetura
+## v2 — múltiplas profissões
+
+| Decisão | Motivo |
+|---|---|
+| Profissão como pacote de conteúdo (`ProfessionPack`) | O motor, os testes e a interface não mudam para adicionar uma profissão. |
+| 10 decisões em 2 turnos com intervalo | Partida de ~3 minutos, boa para replay; o intervalo mantém a regra de recuperação/pressão da v1. |
+| Programador condensado das 25 situações da v1 | Reaproveita o texto já revisado; a versão completa fica na tag `v1.0.0`. |
+| 4 finais (promovido, sobreviveu, demitido, esgotado) | Mais claros para uma partida curta; critérios mutuamente exclusivos. |
+| Energia inicial 80 e intervalo +10 | Com só 10 decisões, partindo de 100 ninguém se esgotava (simulação). |
+| Promoção exige cliente e qualidade ≥ 62 | Sem isso, "só atalhos" promovia o programador (simulação). |
+| Gerador de personagens (`SPECS` em `Portrait.tsx`) | Seis personagens novos no mesmo traço e com as mesmas 5 expressões, sem desenhar cada um do zero. |
+| Melhor resultado por profissão no `localStorage` | Gancho de replay simples, sem ranking online nem cadastro. |
+| Save versão 2 | Saves da v1 são descartados com segurança (validados campo a campo). |
+
+
+## Arquitetura (v1, ainda válida)
 
 ```
 src/
   engine/       motor puro (sem React): tipos, regras, reducer, condições, finais
-  content/      conteúdo editável: personagens, 25 situações (um arquivo por dia), finais, rótulos
+  content/      conteúdo editável: personagens, profissões (10 situações cada), finais, rótulos
   state/        persistência versionada (localStorage) e preferências
   audio/        efeitos sintetizados com Web Audio API
   share/        compartilhamento com fallbacks e card em canvas

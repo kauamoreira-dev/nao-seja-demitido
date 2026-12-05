@@ -3,52 +3,66 @@ import { useEffect, useRef, useState } from 'react'
 import { play } from '../audio/sfx'
 import { Badge } from '../art/Badge'
 import { EndingArt } from '../art/EndingArt'
-import { PracticeMark, StatIcon } from '../art/Icons'
+import { PracticeMark, ProfessionIcon, StatIcon } from '../art/Icons'
 import { Portrait } from '../art/Portrait'
 import { ENDINGS } from '../content/endings'
-import { DAY_NAMES, SCENES } from '../content/scenes'
-import { dayOf } from '../engine/engine'
+import { STAT_LONG } from '../content/labels'
+import { getProfession } from '../content/professions'
+import { partOf } from '../engine/engine'
 import { STAT_KEYS, performance } from '../engine/rules'
-import type { CharacterId, EndingId, Expression, GameState } from '../engine/types'
+import type { CharacterId, EndingId, Expression, GameState, ProfessionPack } from '../engine/types'
 import { canvasToBlob, renderCard } from '../share/card'
 import { buildShareText, copyText, downloadBlob, gameUrl, isInAppBrowser, shareResult } from '../share/share'
 import { Confetti } from './Confetti'
-import { STAT_LONG } from '../content/labels'
-
-const CARD_PORTRAIT: Record<EndingId, [CharacterId, Expression]> = {
-  'funcionario-do-mes': ['roberto', 'feliz'],
-  promovido: ['roberto', 'feliz'],
-  efetivado: ['patricia', 'feliz'],
-  'ultima-chance': ['roberto', 'preocupado'],
-  demitido: ['patricia', 'feliz'],
-  esgotado: ['julia', 'preocupado'],
-}
 
 const MOOD: Record<EndingId, 'feliz' | 'neutro' | 'triste' | 'dormindo'> = {
-  'funcionario-do-mes': 'feliz',
   promovido: 'feliz',
-  efetivado: 'feliz',
-  'ultima-chance': 'neutro',
+  sobreviveu: 'neutro',
   demitido: 'triste',
   esgotado: 'dormindo',
 }
 
-export function Ending({ state, onRestart, onTitle }: { state: GameState; onRestart: () => void; onTitle: () => void }) {
+/** Quem dá a notícia em cada final: o chefe, ou o colega quando você se esgota. */
+function messenger(pack: ProfessionPack, ending: EndingId): [CharacterId, Expression] {
+  if (ending === 'esgotado') return [pack.cast[2], 'preocupado']
+  if (ending === 'sobreviveu') return [pack.bossId, 'neutro']
+  return [pack.bossId, 'feliz']
+}
+
+const LINE: Record<EndingId, string> = {
+  promovido: 'Tenho uma notícia pra você.',
+  sobreviveu: 'Senta aí. Vamos conversar sobre hoje.',
+  demitido: 'Vamos só ter uma conversinha rápida.',
+  esgotado: 'Ei… ei! Acorda. Vai pra casa, sério.',
+}
+
+export function Ending({
+  state,
+  onRestart,
+  onOtherJob,
+  onTitle,
+}: {
+  state: GameState
+  onRestart: () => void
+  onOtherJob: () => void
+  onTitle: () => void
+}) {
   const [revealed, setRevealed] = useState(false)
   return revealed ? (
-    <Results state={state} onRestart={onRestart} onTitle={onTitle} />
+    <Results state={state} onRestart={onRestart} onOtherJob={onOtherJob} onTitle={onTitle} />
   ) : (
     <Reveal state={state} onDone={() => setRevealed(true)} />
   )
 }
 
 function Reveal({ state, onDone }: { state: GameState; onDone: () => void }) {
+  const pack = getProfession(state.professionId)
   const ending = ENDINGS[state.ending!]
   const reduced = useReducedMotion()
   const [stamped, setStamped] = useState(Boolean(reduced))
   const headRef = useRef<HTMLHeadingElement>(null)
-  const early = state.history.length < SCENES.length
-  const day = dayOf(state.sceneIndex)
+  const early = state.history.length < pack.scenes.length
+  const [speaker, face] = messenger(pack, ending.id)
 
   useEffect(() => {
     headRef.current?.focus({ preventScroll: true })
@@ -64,26 +78,18 @@ function Reveal({ state, onDone }: { state: GameState; onDone: () => void }) {
     return () => clearTimeout(t)
   }, [ending.tone, reduced])
 
-  const speaker: CharacterId = ending.id === 'esgotado' ? 'julia' : ending.id === 'demitido' ? 'patricia' : 'roberto'
-  const line =
-    ending.id === 'demitido'
-      ? 'Vamos só ter uma conversinha rápida.'
-      : ending.id === 'esgotado'
-        ? 'Ei… ei! Acorda. Vai pra casa, sério.'
-        : ending.id === 'ultima-chance'
-          ? 'Senta aí. A gente precisa conversar.'
-          : 'Tenho uma notícia pra você.'
-
   return (
     <div className={`reveal reveal--${ending.tone} reveal--${ending.id} ${stamped ? 'is-stamped' : ''}`}>
       {stamped && ending.tone === 'vitoria' && <Confetti />}
-      <p className="reveal-when">{early ? `${DAY_NAMES[day - 1]}. A semana acabou mais cedo.` : 'Sexta-feira, 17h58'}</p>
+      <p className="reveal-when">
+        {early ? `${pack.parts[partOf(state.sceneIndex) - 1].name}. O expediente acabou mais cedo.` : `${pack.name}: fim do expediente`}
+      </p>
       <div className="reveal-scene">
         <motion.div initial={{ x: -40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 140, damping: 16 }}>
-          <Portrait who={speaker} expression={ending.id === 'esgotado' ? 'preocupado' : ending.id === 'ultima-chance' ? 'neutro' : 'feliz'} size={130} />
+          <Portrait who={speaker} expression={face} size={130} />
         </motion.div>
         <motion.p className="reveal-line" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.4 }}>
-          “{line}”
+          “{LINE[ending.id]}”
         </motion.p>
       </div>
       <motion.div
@@ -95,15 +101,16 @@ function Reveal({ state, onDone }: { state: GameState; onDone: () => void }) {
           name={state.playerName}
           mood={stamped ? MOOD[ending.id] : 'neutro'}
           width={190}
+          company={pack.badgeCompany}
           stampText={stamped ? ending.stamp : undefined}
           stampColor={ending.tone === 'derrota' ? '#FF6257' : '#171717'}
-          lanyard={ending.id === 'promovido' || ending.id === 'funcionario-do-mes' ? '#FF6257' : '#FACC15'}
-          role={ending.id === 'promovido' ? 'Analista de Requisitos' : undefined}
+          lanyard={ending.id === 'promovido' ? '#FF6257' : '#FACC15'}
+          role={ending.id === 'promovido' ? pack.promotedRole : pack.badgeRole}
         />
       </motion.div>
       <motion.div className="reveal-copy" initial={{ opacity: 0, y: 12 }} animate={stamped ? { opacity: 1, y: 0 } : {}} transition={{ delay: 0.3 }}>
         <h1 ref={headRef} tabIndex={-1}>
-          {stamped ? ending.title : 'Resultado da semana'}
+          {stamped ? ending.title : 'Resultado do expediente'}
         </h1>
         {state.endReason && stamped && <p className="reveal-reason">{state.endReason}</p>}
         {stamped && (
@@ -116,8 +123,20 @@ function Reveal({ state, onDone }: { state: GameState; onDone: () => void }) {
   )
 }
 
-function Results({ state, onRestart, onTitle }: { state: GameState; onRestart: () => void; onTitle: () => void }) {
+function Results({
+  state,
+  onRestart,
+  onOtherJob,
+  onTitle,
+}: {
+  state: GameState
+  onRestart: () => void
+  onOtherJob: () => void
+  onTitle: () => void
+}) {
+  const pack = getProfession(state.professionId)
   const ending = ENDINGS[state.ending!]
+  const text = pack.endings[ending.id]
   const perf = performance(state.stats)
   const headRef = useRef<HTMLHeadingElement>(null)
   const portraitRef = useRef<HTMLDivElement>(null)
@@ -126,16 +145,16 @@ function Results({ state, onRestart, onTitle }: { state: GameState; onRestart: (
   const [feedback, setFeedback] = useState('')
   const [manualLink, setManualLink] = useState(false)
   const url = gameUrl()
-  const text = buildShareText(ending.shareLine, perf)
+  const shareText = buildShareText(text.shareLine, perf)
+  const [cw, ce] = messenger(pack, ending.id)
 
   const picks = state.history.map((h) => {
-    const scene = SCENES.find((s) => s.id === h.sceneId)!
+    const scene = pack.scenes.find((s) => s.id === h.sceneId)!
     const choice = scene.choices.find((c) => c.id === h.choiceId)!
-    return { scene, choice, delta: h.delta }
+    return { scene, choice }
   })
   const good = picks.filter((p) => p.choice.practice === 'boa')
   const overtime = picks.filter((p) => p.choice.overtime).length
-  const [cw, ce] = CARD_PORTRAIT[ending.id]
 
   useEffect(() => {
     headRef.current?.focus({ preventScroll: true })
@@ -149,7 +168,7 @@ function Results({ state, onRestart, onTitle }: { state: GameState; onRestart: (
     const portraitSvg = svg ? new XMLSerializer().serializeToString(svg) : undefined
     renderCard({
       playerName: state.playerName,
-      endingTitle: ending.title,
+      professionName: pack.name,
       stamp: ending.stamp,
       tone: ending.tone,
       stats: state.stats,
@@ -169,18 +188,18 @@ function Results({ state, onRestart, onTitle }: { state: GameState; onRestart: (
       alive = false
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [ending, perf, state.playerName, state.stats, url])
+  }, [ending, pack.name, perf, state.playerName, state.stats, url])
 
   const fileName = 'nao-seja-demitido-resultado.png'
 
   const onShare = async () => {
     const file = blobRef.current ? new File([blobRef.current], fileName, { type: 'image/png' }) : null
-    const r = await shareResult({ text, url, file })
+    const r = await shareResult({ text: shareText, url, file })
     setFeedback(
       {
         'shared-file': 'Card compartilhado!',
         'shared-link': 'Link compartilhado!',
-        copied: 'Seu navegador não abre o compartilhamento. Copiamos o texto com o link — é só colar.',
+        copied: 'Seu navegador não abre o compartilhamento. Copiamos o texto com o link: é só colar.',
         cancelled: '',
         unsupported: 'Não deu para compartilhar daqui. Copie o link abaixo.',
       }[r],
@@ -208,18 +227,55 @@ function Results({ state, onRestart, onTitle }: { state: GameState; onRestart: (
     <div className={`results results--${ending.tone}`}>
       <header className="results-hero">
         <div className="results-art">
-          <EndingArt ending={ending.id} />
+          <EndingArt ending={ending.id} bossId={pack.bossId} promotedRole={pack.promotedRole} />
         </div>
-        <p className="results-kicker">Seu final</p>
+        <p className="results-kicker">
+          <ProfessionIcon id={pack.id} size={18} /> {pack.name}
+        </p>
         <h1 ref={headRef} tabIndex={-1}>
           {ending.title}
         </h1>
-        <p className="results-message">{ending.message}</p>
+        <p className="results-message">{text.message}</p>
         {state.endReason && <p className="results-reason">{state.endReason}</p>}
       </header>
 
+      <div className="results-next">
+        <button type="button" className="btn btn--primary" onClick={onOtherJob}>
+          Tentar outra profissão
+        </button>
+        <button type="button" className="btn btn--ghost" onClick={onRestart}>
+          Jogar novamente
+        </button>
+      </div>
+
+      <section className="results-block share" aria-labelledby="compartilhar">
+        <h2 id="compartilhar">Mostre seu resultado</h2>
+        <div className="card-preview">
+          {cardUrl ? (
+            <img src={cardUrl} alt={`Card do resultado: ${pack.name}, ${ending.title}, desempenho ${perf} de 100`} width={540} height={675} />
+          ) : (
+            <p className="card-loading">Preparando o card…</p>
+          )}
+        </div>
+        <div className="share-actions">
+          <button type="button" className="btn btn--primary" onClick={onShare}>
+            Compartilhar resultado
+          </button>
+          <button type="button" className="btn btn--ghost" onClick={onSave} disabled={!cardUrl}>
+            Salvar imagem
+          </button>
+          <button type="button" className="btn btn--ghost" onClick={onCopy}>
+            Copiar link
+          </button>
+        </div>
+        <p className="share-feedback" role="status" aria-live="polite">
+          {feedback}
+        </p>
+        {manualLink && <input className="manual-link" readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Link do jogo para copiar" />}
+      </section>
+
       <section className="results-block" aria-labelledby="resumo">
-        <h2 id="resumo">Resumo da semana</h2>
+        <h2 id="resumo">Resumo do expediente</h2>
         <div className="score">
           <span className="score-num">{perf}</span>
           <span className="score-label">
@@ -244,7 +300,7 @@ function Results({ state, onRestart, onTitle }: { state: GameState; onRestart: (
           <div>
             <dt>Decisões tomadas</dt>
             <dd>
-              {picks.length} de {SCENES.length}
+              {picks.length} de {pack.scenes.length}
             </dd>
           </div>
           <div>
@@ -256,7 +312,7 @@ function Results({ state, onRestart, onTitle }: { state: GameState; onRestart: (
             <dd>{state.lowestChefe}</dd>
           </div>
           <div>
-            <dt>Noites e horas extras</dt>
+            <dt>Vezes que passou do limite</dt>
             <dd>{overtime}</dd>
           </div>
         </dl>
@@ -278,13 +334,13 @@ function Results({ state, onRestart, onTitle }: { state: GameState; onRestart: (
             <PracticeMark practice="risco" /> arriscado
           </span>
         </p>
-        {[1, 2, 3, 4, 5].map((d) => {
-          const list = picks.filter((p) => p.scene.day === d)
+        {pack.parts.map((part, idx) => {
+          const list = picks.filter((p) => p.scene.part === idx + 1)
           if (!list.length) return null
           return (
-            <details key={d} className="day-review" open={d === 1}>
+            <details key={part.name} className="day-review" open={idx === 0}>
               <summary>
-                {DAY_NAMES[d - 1]} <span>{list.filter((p) => p.choice.practice === 'boa').length} de {list.length} boas práticas</span>
+                {part.name} <span>{list.filter((p) => p.choice.practice === 'boa').length} de {list.length} boas práticas</span>
               </summary>
               <ol>
                 {list.map(({ scene, choice }) => (
@@ -306,16 +362,13 @@ function Results({ state, onRestart, onTitle }: { state: GameState; onRestart: (
       </section>
 
       <section className="results-block" aria-labelledby="conceitos">
-        <h2 id="conceitos">O que essa semana ensina</h2>
-        <p>
-          Tudo o que você viveu tem nome: <strong>Engenharia de Requisitos</strong> — a arte de descobrir, combinar e conferir o que um sistema
-          precisa fazer antes de construí-lo. Serve para software, mas também para reforma de casa, festa de casamento e trabalho em grupo.
-        </p>
+        <h2 id="conceitos">O que esse expediente ensina</h2>
+        <p>{pack.lessonIntro}</p>
         <ul className="concepts">
           {picks.map(({ scene, choice }) => (
             <li key={scene.id} className={choice.practice === 'boa' ? 'is-good' : ''}>
               <p className="concept-name">
-                {choice.practice === 'boa' ? <PracticeMark practice="boa" /> : <PracticeMark practice={choice.practice} />}
+                <PracticeMark practice={choice.practice} />
                 {scene.concept.name}
               </p>
               <p>{scene.concept.explanation}</p>
@@ -324,37 +377,9 @@ function Results({ state, onRestart, onTitle }: { state: GameState; onRestart: (
         </ul>
       </section>
 
-      <section className="results-block share" aria-labelledby="compartilhar">
-        <h2 id="compartilhar">Mostre seu resultado</h2>
-        <div className="card-preview">
-          {cardUrl ? (
-            <img src={cardUrl} alt={`Card do resultado: ${ending.title}, desempenho ${perf} de 100`} width={540} height={675} />
-          ) : (
-            <p className="card-loading">Preparando o card…</p>
-          )}
-        </div>
-        <div className="share-actions">
-          <button type="button" className="btn btn--primary" onClick={onShare}>
-            Compartilhar resultado
-          </button>
-          <button type="button" className="btn btn--ghost" onClick={onSave} disabled={!cardUrl}>
-            Salvar imagem
-          </button>
-          <button type="button" className="btn btn--ghost" onClick={onCopy}>
-            Copiar link
-          </button>
-        </div>
-        <p className="share-feedback" role="status" aria-live="polite">
-          {feedback}
-        </p>
-        {manualLink && (
-          <input className="manual-link" readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Link do jogo para copiar" />
-        )}
-      </section>
-
       <div className="results-end">
-        <button type="button" className="btn btn--primary btn--wide" onClick={onRestart}>
-          Jogar novamente
+        <button type="button" className="btn btn--primary btn--wide" onClick={onOtherJob}>
+          Tentar outra profissão
         </button>
         <button type="button" className="btn btn--link" onClick={onTitle}>
           Voltar ao início

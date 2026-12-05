@@ -303,11 +303,212 @@ function Patricia({ e }: { e: Expression }) {
   )
 }
 
+// ---------------------------------------------------------------------------
+// Personagens das novas profissões, montados a partir de peças (cabelo, roupa,
+// acessório) sobre o mesmo rosto expressivo dos personagens originais.
+// ---------------------------------------------------------------------------
+
+interface Spec {
+  skin: string
+  hair: 'coque' | 'penteado' | 'topete' | 'cacheado' | 'rabo' | 'nenhum'
+  hairColor: string
+  outfit: 'avental' | 'polo' | 'dolma' | 'colete' | 'florida' | 'uniforme'
+  outfitColor: string
+  extras?: ('chef' | 'oculos' | 'bigode' | 'barba' | 'brincos' | 'headset' | 'lapis' | 'cracha' | 'bandana')[]
+}
+
+const SPECS: Record<string, Spec> = {
+  lurdes: { skin: '#E8B58E', hair: 'coque', hairColor: '#B8B2A8', outfit: 'avental', outfitColor: '#FF6257', extras: ['oculos', 'brincos', 'lapis'] },
+  arnaldo: { skin: '#F1C7A1', hair: 'penteado', hairColor: '#8D8780', outfit: 'polo', outfitColor: '#3D6FB6', extras: ['bigode'] },
+  tiao: { skin: '#7A4E32', hair: 'nenhum', hairColor: '#1E140E', outfit: 'dolma', outfitColor: '#FFFFFF', extras: ['chef', 'barba'] },
+  wesley: { skin: '#C98E64', hair: 'topete', hairColor: '#241812', outfit: 'colete', outfitColor: '#FF6257', extras: ['headset', 'cracha'] },
+  neide: { skin: '#F3D2B5', hair: 'cacheado', hairColor: '#C9C3D6', outfit: 'florida', outfitColor: '#FACC15', extras: ['oculos', 'brincos'] },
+  bia: { skin: '#9A6544', hair: 'rabo', hairColor: '#2A1A12', outfit: 'uniforme', outfitColor: '#FACC15', extras: ['bandana', 'lapis'] },
+}
+
+const HEAD = 'M54 98 C54 52 146 52 146 98 C146 140 126 154 100 154 C74 154 54 140 54 98 Z'
+const BODY = 'M30 200 C34 168 62 154 100 154 C138 154 166 168 170 200 Z'
+
+function HairBack({ s }: { s: Spec }) {
+  if (s.hair === 'cacheado')
+    return (
+      <g fill={s.hairColor} stroke={INK} strokeWidth={3}>
+        {[[58, 70], [74, 54], [96, 46], [120, 50], [140, 64], [52, 94], [148, 92], [60, 118], [142, 116]].map(([x, y], i) => (
+          <circle key={i} cx={x} cy={y} r="17" />
+        ))}
+      </g>
+    )
+  if (s.hair === 'rabo')
+    return <path d="M138 70 q34 6 30 54 q-4 20 -16 26 q8 -30 -14 -60 z" fill={s.hairColor} stroke={INK} strokeWidth={SW} strokeLinejoin="round" />
+  if (s.hair === 'coque') return <circle cx="100" cy="40" r="20" fill={s.hairColor} stroke={INK} strokeWidth={SW} />
+  return null
+}
+
+function HairFront({ s }: { s: Spec }) {
+  const common = { fill: s.hairColor, stroke: INK, strokeWidth: 3, strokeLinejoin: 'round' as const }
+  switch (s.hair) {
+    case 'coque':
+      return <path d="M56 92 C54 58 80 50 100 50 C120 50 146 58 144 92 C134 70 116 64 100 64 C84 64 66 70 56 92 Z" {...common} />
+    case 'penteado':
+      return <path d="M60 84 C62 60 92 50 124 58 C112 60 96 66 84 66 C74 68 66 74 60 84 Z M140 86 C142 72 136 62 124 58 C134 68 138 76 140 86 Z" {...common} />
+    case 'topete':
+      return <path d="M58 88 C54 60 74 44 96 46 L104 32 L112 46 L124 38 L124 50 C140 56 148 72 142 88 C130 72 112 66 98 68 C82 68 66 76 58 88 Z" {...common} />
+    case 'cacheado':
+      return (
+        <g fill={s.hairColor} stroke={INK} strokeWidth={3}>
+          {[[72, 62], [92, 56], [112, 58], [130, 66]].map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r="13" />
+          ))}
+        </g>
+      )
+    case 'rabo':
+      return <path d="M56 92 C52 60 80 50 102 50 C126 50 148 62 144 92 C132 72 116 66 100 66 C84 66 66 74 56 92 Z" {...common} />
+    default:
+      return null
+  }
+}
+
+function Outfit({ s }: { s: Spec }) {
+  const base = <path d={BODY} fill={s.outfit === 'avental' ? '#3A3A3A' : s.outfitColor} stroke={INK} strokeWidth={SW} />
+  switch (s.outfit) {
+    case 'avental':
+      return (
+        <g>
+          {base}
+          <path d="M72 200 L76 164 L124 164 L128 200 Z" fill={s.outfitColor} stroke={INK} strokeWidth={SW} strokeLinejoin="round" />
+          <path d="M76 164 L84 154 M124 164 L116 154" stroke={INK} strokeWidth={3} />
+          <rect x="88" y="176" width="24" height="14" rx="2" fill="#fff" stroke={INK} strokeWidth={2.5} />
+        </g>
+      )
+    case 'polo':
+      return (
+        <g>
+          {base}
+          <path d="M84 156 L100 172 L116 156 L110 154 L100 162 L90 154 Z" fill="#fff" stroke={INK} strokeWidth={3} strokeLinejoin="round" />
+          <circle cx="100" cy="180" r="2.5" fill={INK} />
+          <circle cx="100" cy="190" r="2.5" fill={INK} />
+        </g>
+      )
+    case 'dolma':
+      return (
+        <g>
+          {base}
+          {[166, 180, 194].map((y) => (
+            <g key={y}>
+              <circle cx="90" cy={y} r="3" fill={INK} />
+              <circle cx="110" cy={y} r="3" fill={INK} />
+            </g>
+          ))}
+          <path d="M80 156 q20 12 40 0" fill="none" stroke={INK} strokeWidth={3} />
+        </g>
+      )
+    case 'colete':
+      return (
+        <g>
+          <path d={BODY} fill="#fff" stroke={INK} strokeWidth={SW} />
+          <path d="M30 200 C34 168 62 154 84 154 L94 200 Z M170 200 C166 168 138 154 116 154 L106 200 Z" fill={s.outfitColor} stroke={INK} strokeWidth={SW} strokeLinejoin="round" />
+        </g>
+      )
+    case 'florida':
+      return (
+        <g>
+          {base}
+          <g fill="#FF6257" stroke={INK} strokeWidth={1.5}>
+            {[[60, 182], [92, 172], [126, 186], [146, 176], [104, 194]].map(([x, y], i) => (
+              <circle key={i} cx={x} cy={y} r="5" />
+            ))}
+          </g>
+        </g>
+      )
+    case 'uniforme':
+      return (
+        <g>
+          {base}
+          <path d="M86 156 L100 170 L114 156" fill="none" stroke={INK} strokeWidth={3} strokeLinejoin="round" />
+          <rect x="116" y="174" width="26" height="12" rx="2" fill="#fff" stroke={INK} strokeWidth={2} />
+        </g>
+      )
+  }
+}
+
+function GenericBody({ s, e }: { s: Spec; e: Expression }) {
+  const x = new Set(s.extras ?? [])
+  return (
+    <g>
+      {shadow(BODY)}
+      <HairBack s={s} />
+      <Outfit s={s} />
+      {x.has('cracha') && (
+        <g>
+          <rect x="54" y="170" width="24" height="16" rx="2" fill="#fff" stroke={INK} strokeWidth={2.5} />
+          <path d="M58 176 h16 M58 181 h10" stroke={INK} strokeWidth={1.5} />
+        </g>
+      )}
+      {shadow(HEAD)}
+      <path d={HEAD} fill={s.skin} stroke={INK} strokeWidth={SW} />
+      <ellipse cx="52" cy="104" rx="7" ry="10" fill={s.skin} stroke={INK} strokeWidth={SW} />
+      <ellipse cx="148" cy="104" rx="7" ry="10" fill={s.skin} stroke={INK} strokeWidth={SW} />
+      {x.has('brincos') && (
+        <g fill="#FACC15" stroke={INK} strokeWidth={2}>
+          <circle cx="52" cy="118" r="4" />
+          <circle cx="148" cy="118" r="4" />
+        </g>
+      )}
+      <HairFront s={s} />
+      {x.has('bandana') && <path d="M58 80 C70 62 130 62 142 80 L142 88 C128 74 72 74 58 88 Z" fill="#FF6257" stroke={INK} strokeWidth={3} strokeLinejoin="round" />}
+      {x.has('chef') && (
+        <g>
+          <path d="M64 70 C52 40 74 22 92 32 C98 16 122 18 124 34 C142 26 156 50 136 70 Z" fill="#fff" stroke={INK} strokeWidth={SW} strokeLinejoin="round" />
+          <rect x="64" y="64" width="72" height="16" rx="3" fill="#fff" stroke={INK} strokeWidth={SW} />
+        </g>
+      )}
+      {x.has('barba') && (
+        <path d="M66 120 C70 146 86 156 100 156 C114 156 130 146 134 120 C126 136 114 140 100 140 C86 140 74 136 66 120 Z" fill={s.hairColor} />
+      )}
+      <Face expression={e} hideMouth={x.has('bigode')} />
+      {x.has('bigode') && (
+        <g>
+          <path d="M76 114 q12 -12 24 -3 q12 -9 24 3 q-8 10 -24 5 q-16 5 -24 -5 z" fill="#E7E1D8" stroke={INK} strokeWidth={3} strokeLinejoin="round" />
+          <path d="M92 126 q8 4 16 0" fill="none" stroke={INK} strokeWidth={3} strokeLinecap="round" />
+        </g>
+      )}
+      <path d="M96 100 q4 7 8 0" fill="none" stroke={INK} strokeWidth={3} strokeLinecap="round" opacity={0.7} />
+      {x.has('oculos') && (
+        <g fill="none" stroke={INK} strokeWidth={3.5}>
+          <rect x="66" y="84" width="28" height="20" rx="8" />
+          <rect x="106" y="84" width="28" height="20" rx="8" />
+          <path d="M94 92 q6 -4 12 0" />
+        </g>
+      )}
+      {x.has('lapis') && (
+        <g transform="rotate(-30 150 76)">
+          <rect x="140" y="72" width="34" height="7" fill="#FACC15" stroke={INK} strokeWidth={2.5} />
+          <path d="M174 72 l8 3.5 l-8 3.5 z" fill="#F1C7A1" stroke={INK} strokeWidth={2} />
+        </g>
+      )}
+      {x.has('headset') && (
+        <g fill="none" stroke={INK} strokeWidth={4} strokeLinecap="round">
+          <path d="M52 96 C50 54 150 54 148 96" />
+          <path d="M52 108 q4 26 30 22" />
+          <circle cx="84" cy="130" r="4" fill={INK} />
+          <rect x="44" y="94" width="14" height="20" rx="6" fill={INK} />
+        </g>
+      )}
+    </g>
+  )
+}
+
 const LABELS: Record<CharacterId, string> = {
   roberto: 'Roberto, o chefe',
   marcelo: 'Marcelo, o cliente',
   julia: 'Júlia, a colega experiente',
   patricia: 'Patrícia, do RH',
+  lurdes: 'Dona Lurdes, a dona do restaurante',
+  arnaldo: 'Seu Arnaldo, o cliente exigente',
+  tiao: 'Tião, o cozinheiro',
+  wesley: 'Wesley, o supervisor',
+  neide: 'Dona Neide, a cliente',
+  bia: 'Bia, a caixa veterana',
 }
 
 const EXPRESSION_LABEL: Record<Expression, string> = {
@@ -331,7 +532,8 @@ export function Portrait({
   className?: string
   decorative?: boolean
 }) {
-  const Body = { roberto: Roberto, marcelo: Marcelo, julia: Julia, patricia: Patricia }[who]
+  const Custom = ({ roberto: Roberto, marcelo: Marcelo, julia: Julia, patricia: Patricia } as Record<string, typeof Roberto>)[who]
+  const spec = SPECS[who]
   return (
     <svg
       viewBox="0 0 200 200"
@@ -340,10 +542,10 @@ export function Portrait({
       className={`portrait portrait--${expression} ${className ?? ''}`}
       role={decorative ? undefined : 'img'}
       aria-hidden={decorative || undefined}
-      aria-label={decorative ? undefined : `${LABELS[who]} — ${EXPRESSION_LABEL[expression]}`}
+      aria-label={decorative ? undefined : `${LABELS[who] ?? who} — ${EXPRESSION_LABEL[expression]}`}
       data-expression={expression}
     >
-      <Body e={expression} />
+      {Custom ? <Custom e={expression} /> : spec ? <GenericBody s={spec} e={expression} /> : null}
     </svg>
   )
 }

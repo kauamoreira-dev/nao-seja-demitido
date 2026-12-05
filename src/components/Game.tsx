@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { play } from '../audio/sfx'
 import { Portrait } from '../art/Portrait'
 import { CHARACTERS } from '../content/characters'
-import { DAY_NAMES, SCENES } from '../content/scenes'
+import { getProfession } from '../content/professions'
 import type { Action } from '../engine/engine'
 import { currentScene, resolveScene } from '../engine/engine'
 import { RULES } from '../engine/rules'
@@ -27,6 +27,8 @@ export function Game({
   onToggleSound: () => void
   onExit: () => void
 }) {
+  const pack = getProfession(state.professionId)
+  const scenes = pack.scenes
   const scene = currentScene(state)
   const view = resolveScene(scene, state)
   const reduced = useReducedMotion()
@@ -78,22 +80,23 @@ export function Game({
 
   const expression = outcome?.reaction ?? view.expression
   const delta = outcome?.delta ?? (state.arrivals.length ? state.arrivals.reduce<Effects>((acc, a) => ({ ...acc, ...a.delta }), {}) : null)
-  const endsDay = (state.sceneIndex + 1) % RULES.scenesPerDay === 0
-  const isLast = state.sceneIndex === SCENES.length - 1
+  const endsPart = (state.sceneIndex + 1) % RULES.scenesPerPart === 0
+  const isLast = state.sceneIndex === scenes.length - 1
   const chosen = outcome ? scene.choices.find((c) => c.id === outcome.choiceId) : null
 
   let continueLabel = 'Próxima situação'
   if (state.ending) continueLabel = 'Ver o que aconteceu'
   else if (isLast) continueLabel = 'Ir para o resultado'
-  else if (endsDay) continueLabel = 'Encerrar o expediente'
+  else if (endsPart) continueLabel = `Ir para o ${pack.breakName.toLowerCase()}`
 
   return (
     <div className={`game ${outcome && state.ending ? 'is-doomed' : ''}`}>
       <TopBar
-        day={scene.day}
-        dayName={DAY_NAMES[scene.day - 1]}
+        professionId={pack.id}
+        professionName={pack.name}
         sceneIndex={state.sceneIndex}
         answered={state.history.length}
+        total={scenes.length}
         sound={sound}
         onToggleSound={onToggleSound}
         onExit={onExit}
@@ -103,7 +106,7 @@ export function Game({
       <main className="game-main" id="conteudo">
         <div className="scene-head">
           <p className="scene-count">
-            Situação {state.sceneIndex + 1} de {SCENES.length}
+            {pack.parts[scene.part - 1].name} · decisão {state.sceneIndex + 1} de {scenes.length}
           </p>
           <h1 ref={titleRef} tabIndex={-1} className="scene-title">
             {scene.title}
@@ -125,7 +128,7 @@ export function Game({
                 <Portrait who={a.speaker} expression={total(a.delta) >= 0 ? 'feliz' : 'preocupado'} size={52} decorative />
               </span>
               <div>
-                <p className="arrival-kicker">Consequência da situação {a.fromSceneId}</p>
+                <p className="arrival-kicker">Consequência da decisão {a.fromSceneId}</p>
                 <p className="arrival-text">{a.text}</p>
                 <DeltaList delta={a.delta} />
               </div>
@@ -133,7 +136,7 @@ export function Game({
           ))}
         </AnimatePresence>
 
-        <SceneStage scene={scene} context={view.context} lines={view.lines} expression={expression} />
+        <SceneStage pack={pack} scene={scene} context={view.context} lines={view.lines} expression={expression} />
 
         <section className="decision" aria-label="Sua decisão">
           {choosing ? (
@@ -195,8 +198,8 @@ export function Game({
                     {n}
                   </p>
                 ))}
-                <aside className="postit" aria-label={`Anotação da Júlia sobre ${scene.concept.name}`}>
-                  <p className="postit-head">Post-it da Júlia</p>
+                <aside className="postit" aria-label={`Dica sobre ${scene.concept.name}`}>
+                  <p className="postit-head">Fica a dica</p>
                   <p>{chosen.insight}</p>
                   <p className="postit-concept">{scene.concept.name}</p>
                 </aside>

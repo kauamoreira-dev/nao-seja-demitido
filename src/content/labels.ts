@@ -10,6 +10,6 @@ export const STAT_LABEL: Record<StatKey, string> = {
 export const STAT_LONG: Record<StatKey, string> = {
   chefe: 'Confiança do chefe',
   cliente: 'Satisfação do cliente',
-  qualidade: 'Qualidade do projeto',
+  qualidade: 'Qualidade do trabalho',
   energia: 'Sua energia',
 }

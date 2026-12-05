@@ -1,44 +1,40 @@
-import { SoundIcon } from '../art/Icons'
+import { ProfessionIcon, SoundIcon } from '../art/Icons'
 import { RULES } from '../engine/rules'
-
-const SHORT = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex']
+import type { ProfessionId } from '../engine/types'
 
 export function TopBar({
-  day,
-  dayName,
+  professionId,
+  professionName,
   sceneIndex,
   answered,
+  total,
   sound,
   onToggleSound,
   onExit,
 }: {
-  day: number
-  dayName: string
+  professionId: ProfessionId
+  professionName: string
   sceneIndex: number
   answered: number
+  total: number
   sound: boolean
   onToggleSound: () => void
   onExit: () => void
 }) {
-  const inDay = sceneIndex % RULES.scenesPerDay
   return (
     <header className="topbar">
-      <nav className="week" aria-label={`${dayName}, situação ${inDay + 1} de ${RULES.scenesPerDay} do dia`}>
-        <ol>
-          {SHORT.map((d, i) => (
-            <li key={d} className={i + 1 === day ? 'is-today' : i + 1 < day ? 'is-past' : ''} aria-current={i + 1 === day ? 'step' : undefined}>
-              <span>{d}</span>
-              {i + 1 === day && (
-                <span className="week-dots" aria-hidden>
-                  {Array.from({ length: RULES.scenesPerDay }, (_, j) => (
-                    <i key={j} className={j < inDay || (j === inDay && answered > sceneIndex) ? 'done' : j === inDay ? 'now' : ''} />
-                  ))}
-                </span>
-              )}
-            </li>
-          ))}
+      <div className="topbar-job">
+        <span className="job-chip">
+          <ProfessionIcon id={professionId} size={18} />
+          {professionName}
+        </span>
+        <ol className="progress-dots" aria-label={`Decisão ${sceneIndex + 1} de ${total}`}>
+          {Array.from({ length: total }, (_, i) => {
+            const state = i < answered ? 'done' : i === sceneIndex ? 'now' : ''
+            return <li key={i} className={`${state} ${i === RULES.scenesPerPart ? 'gap' : ''}`} aria-hidden />
+          })}
         </ol>
-      </nav>
+      </div>
       <div className="topbar-actions">
         <button type="button" className="icon-btn" onClick={onToggleSound} aria-pressed={sound} aria-label={sound ? 'Desligar sons' : 'Ligar sons'}>
           <SoundIcon on={sound} />

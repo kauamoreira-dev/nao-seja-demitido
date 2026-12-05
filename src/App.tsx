@@ -1,21 +1,25 @@
 import { MotionConfig } from 'motion/react'
 import { useCallback, useEffect, useReducer, useState } from 'react'
 import { play, setSoundEnabled, unlockAudio } from './audio/sfx'
-import { DayEnd } from './components/DayEnd'
+import { BreakScreen } from './components/BreakScreen'
+import { Briefing } from './components/Briefing'
 import { Ending } from './components/Ending'
 import { Game } from './components/Game'
-import { Intro } from './components/Intro'
+import { ProfessionSelect } from './components/ProfessionSelect'
 import { TitleScreen } from './components/TitleScreen'
 import { newGame, reduce, type Action } from './engine/engine'
-import type { GameState } from './engine/types'
-import { loadGame, loadPrefs, saveGame, savePrefs } from './state/persistence'
+import type { GameState, ProfessionId } from './engine/types'
+import { loadGame, loadPrefs, loadRecords, recordResult, saveGame, savePrefs, type Records } from './state/persistence'
 
 const reducer = (s: GameState, a: Action) => reduce(s, a)
 
+type View = 'title' | 'select' | 'game'
+
 export default function App() {
   const [state, dispatch] = useReducer(reducer, undefined, () => loadGame() ?? newGame())
-  const [view, setView] = useState<'title' | 'game'>('title')
+  const [view, setView] = useState<View>('title')
   const [sound, setSound] = useState(() => loadPrefs().sound)
+  const [records, setRecords] = useState<Records>(() => loadRecords())
 
   useEffect(() => {
     setSoundEnabled(sound)
@@ -38,6 +42,16 @@ export default function App() {
     if (view === 'game') saveGame(state)
   }, [state, view])
 
+  // Ao terminar, guarda o melhor resultado da profissão (a tela de escolha relê ao abrir).
+  useEffect(() => {
+    if (view === 'game' && state.status === 'ended' && state.ending) recordResult(state.professionId, state.ending)
+  }, [view, state.status, state.ending, state.professionId])
+
+  const goSelect = () => {
+    setRecords(loadRecords())
+    setView('select')
+  }
+
   const toggleSound = useCallback(() => {
     unlockAudio()
     setSound((v) => {
@@ -47,6 +61,12 @@ export default function App() {
       return next
     })
   }, [])
+
+  const pickProfession = (id: ProfessionId) => {
+    play('click')
+    dispatch({ type: 'start', professionId: id })
+    setView('game')
+  }
 
   const hasProgress = state.status !== 'intro'
 
@@ -61,8 +81,7 @@ export default function App() {
         onToggleSound={toggleSound}
         onStart={() => {
           play('click')
-          dispatch({ type: 'start' })
-          setView('game')
+          goSelect()
         }}
         onContinue={() => {
           play('click')
@@ -70,26 +89,30 @@ export default function App() {
         }}
       />
     )
+  } else if (view === 'select') {
+    screen = <ProfessionSelect records={records} onPick={pickProfession} onBack={() => setView('title')} />
   } else if (state.status === 'intro') {
     screen = (
-      <Intro
+      <Briefing
+        professionId={state.professionId}
         playerName={state.playerName}
         onName={(n) => dispatch({ type: 'setName', playerName: n })}
         onBegin={() => dispatch({ type: 'beginWork' })}
-        onBack={() => setView('title')}
+        onBack={goSelect}
       />
     )
-  } else if (state.status === 'dayEnd') {
-    screen = <DayEnd key={`dayend-${state.sceneIndex}`} state={state} onNext={() => dispatch({ type: 'nextDay' })} />
+  } else if (state.status === 'break') {
+    screen = <BreakScreen key={`break-${state.sceneIndex}`} state={state} onNext={() => dispatch({ type: 'nextPart' })} />
   } else if (state.status === 'ended') {
     screen = (
       <Ending
-        key={`end-${state.ending}-${state.history.length}`}
+        key={`end-${state.professionId}-${state.ending}-${state.history.length}`}
         state={state}
         onRestart={() => {
           dispatch({ type: 'start' })
           dispatch({ type: 'beginWork' })
         }}
+        onOtherJob={goSelect}
         onTitle={() => setView('title')}
       />
     )

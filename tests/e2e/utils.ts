@@ -1,16 +1,16 @@
 import { expect, type Page } from '@playwright/test'
+import type { ProfessionId } from '../../src/engine/types'
 
-export async function freshStart(page: Page, name = 'Teste') {
+/** Do início até a primeira decisão da profissão escolhida. */
+export async function freshStart(page: Page, profession: ProfessionId = 'programador', name = 'Teste') {
   await page.goto('/')
   await page.evaluate(() => localStorage.clear())
   await page.reload()
-  await page.getByRole('button', { name: 'Iniciar expediente' }).click()
-  await page.getByRole('button', { name: 'Continuar' }).click()
+  await page.getByRole('button', { name: 'Escolher profissão' }).click()
+  await page.locator(`[data-profession="${profession}"]`).click()
   await page.getByRole('textbox').fill(name)
-  await page.getByRole('button', { name: 'Pendurar o crachá' }).click()
-  await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByRole('button', { name: 'Bater o ponto' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Seu primeiro projeto' })).toBeVisible()
+  await expect(page.locator('.choice').first()).toBeVisible()
 }
 
 const READY = '.choice:not([disabled]), .dayend, .reveal'
@@ -19,7 +19,7 @@ const READY = '.choice:not([disabled]), .dayend, .reveal'
 export async function playPathUI(page: Page, path: string[]) {
   for (const id of path) {
     await page.waitForSelector(READY)
-    if (await page.locator('.dayend').isVisible()) await page.getByRole('button', { name: /^Começar / }).click()
+    if (await page.locator('.dayend').isVisible()) await page.getByRole('button', { name: 'Voltar ao trabalho' }).click()
     if (await page.locator('.reveal').isVisible()) return
     await page.locator(`.choice[data-choice="${id}"]`).click()
     await page.locator('.outcome .btn--primary').click()

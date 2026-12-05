@@ -6,14 +6,18 @@ export type Stats = Record<StatKey, number>
 
 export type Effects = Partial<Record<StatKey, number>>
 
-export type CharacterId = 'roberto' | 'marcelo' | 'julia' | 'patricia'
+/** Personagens são definidos no conteúdo; o motor só precisa do identificador. */
+export type CharacterId = string
+
+export type ProfessionId = 'programador' | 'garcom' | 'caixa'
 
 export type Expression = 'neutro' | 'feliz' | 'bravo' | 'preocupado' | 'chocado'
 
 /** Forma de apresentação da situação na tela. */
 export type SceneFormat = 'presencial' | 'chat' | 'email' | 'reuniao' | 'notificacao' | 'rh'
 
-export type Day = 1 | 2 | 3 | 4 | 5
+/** Cada partida tem dois turnos de 5 decisões, com um intervalo no meio. */
+export type Part = 1 | 2
 
 /** Condição declarativa avaliada contra o estado da partida. */
 export type Condition =
@@ -80,7 +84,7 @@ export interface Concept {
 
 export interface Scene {
   id: number
-  day: Day
+  part: Part
   title: string
   format: SceneFormat
   speaker: CharacterId
@@ -97,13 +101,39 @@ export interface Scene {
   choices: [Choice, Choice, Choice]
 }
 
-export type EndingId =
-  | 'funcionario-do-mes'
-  | 'promovido'
-  | 'efetivado'
-  | 'ultima-chance'
-  | 'demitido'
-  | 'esgotado'
+export type EndingId = 'promovido' | 'sobreviveu' | 'demitido' | 'esgotado'
+
+export type Setting = 'escritorio' | 'restaurante' | 'mercado'
+
+export interface EndingText {
+  message: string
+  shareLine: string
+}
+
+/** Tudo o que uma profissão precisa: o motor é o mesmo para todas. */
+export interface ProfessionPack {
+  id: ProfessionId
+  name: string
+  /** Frase curta da tela de escolha. */
+  pitch: string
+  company: string
+  /** Nome curto que vai no crachá. */
+  badgeCompany: string
+  badgeRole: string
+  promotedRole: string
+  setting: Setting
+  bossId: CharacterId
+  cast: CharacterId[]
+  briefing: string
+  parts: [{ name: string; teaser: string }, { name: string; teaser: string }]
+  breakName: string
+  /** Nome do canal de mensagens da equipe (chat). */
+  chatName: string
+  bossWarning: string
+  lessonIntro: string
+  endings: Record<EndingId, EndingText>
+  scenes: Scene[]
+}
 
 export interface HistoryEntry {
   sceneId: number
@@ -129,10 +159,11 @@ export interface Outcome {
   notes: string[]
 }
 
-export type Status = 'intro' | 'playing' | 'dayEnd' | 'ended'
+export type Status = 'intro' | 'playing' | 'break' | 'ended'
 
 export interface GameState {
   version: number
+  professionId: ProfessionId
   status: Status
   /** Índice 0..24 da situação atual. */
   sceneIndex: number
@@ -145,10 +176,10 @@ export interface GameState {
   /** Consequências que chegaram ao entrar na situação atual. */
   arrivals: ArrivedConsequence[]
   outcome: Outcome | null
-  /** Quantas escolhas de hora extra no dia atual. */
+  /** Quantas escolhas de hora extra no turno atual. */
   overtimeToday: number
-  /** Resumo do último fim de expediente. */
-  lastNight: { day: Day; recovered: number; pressure: Effects; statsAtClose: Stats } | null
+  /** Resumo do último intervalo. */
+  lastBreak: { part: Part; recovered: number; pressure: Effects; statsAtClose: Stats } | null
   ending: EndingId | null
   /** Motivo de um final antecipado. */
   endReason: string | null

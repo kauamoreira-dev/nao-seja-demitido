@@ -1,29 +1,31 @@
-import { SCENES } from '../content/scenes'
+import { getProfession } from '../content/professions'
 import {
   RULES,
   applyEffects,
+  breakRecovery,
   checkEarlyEnd,
   evaluate,
   finalEnding,
-  nightRecovery,
   sumEffects,
 } from './rules'
-import type { ArrivedConsequence, Choice, Day, Effects, GameState, Scene } from './types'
+import type { ArrivedConsequence, Choice, Effects, GameState, Part, ProfessionId, Scene } from './types'
 
-export const SAVE_VERSION = 1
+/** v2: partidas por profissão (10 decisões). Saves da v1 são descartados com segurança. */
+export const SAVE_VERSION = 2
 
 export type Action =
-  | { type: 'start'; playerName?: string }
+  | { type: 'start'; professionId?: ProfessionId; playerName?: string }
   | { type: 'setName'; playerName: string }
   | { type: 'beginWork' }
   | { type: 'choose'; sceneId: number; choiceId: string }
   | { type: 'continue' }
-  | { type: 'nextDay' }
+  | { type: 'nextPart' }
   | { type: 'reset' }
 
-export function newGame(playerName = ''): GameState {
+export function newGame(professionId: ProfessionId = 'programador', playerName = ''): GameState {
   return {
     version: SAVE_VERSION,
+    professionId,
     status: 'intro',
     sceneIndex: 0,
     phase: 'choosing',
@@ -34,7 +36,7 @@ export function newGame(playerName = ''): GameState {
     arrivals: [],
     outcome: null,
     overtimeToday: 0,
-    lastNight: null,
+    lastBreak: null,
     ending: null,
     endReason: null,
     lowestChefe: RULES.initialStats.chefe,
@@ -42,7 +44,9 @@ export function newGame(playerName = ''): GameState {
   }
 }
 
-export const dayOf = (sceneIndex: number) => (Math.floor(sceneIndex / RULES.scenesPerDay) + 1) as Day
+export const partOf = (sceneIndex: number) => (Math.floor(sceneIndex / RULES.scenesPerPart) + 1) as Part
+
+export const scenesOf = (state: Pick<GameState, 'professionId'>): Scene[] => getProfession(state.professionId).scenes
 
 /** Resolve a narrativa da cena para o estado atual (variações por escolhas anteriores). */
 export function resolveScene(scene: Scene, state: Pick<GameState, 'flags' | 'stats'>) {
@@ -97,12 +101,7 @@ function enterScene(state: GameState, index: number, scenes: Scene[]): GameState
   const early = checkEarlyEnd(stats)
   if (early) {
     const cause = arrivals.at(-1)?.text
-    return {
-      ...next,
-      status: 'ended',
-      ending: early.ending,
-      endReason: cause ? `${cause} ${early.reason}` : early.reason,
-    }
+    return { ...next, status: 'ended', ending: early.ending, endReason: cause ? `${cause} ${early.reason}` : early.reason }
   }
   return next
 }
@@ -128,10 +127,7 @@ function choose(state: GameState, sceneId: number, choiceId: string, scenes: Sce
   }
 
   const flags = [...new Set([...state.flags, ...(choice.setFlags ?? [])])]
-  const pending = [
-    ...state.pending,
-    ...(choice.delayed ?? []).map((d) => ({ ...d, fromSceneId: scene.id })),
-  ]
+  const pending = [...state.pending, ...(choice.delayed ?? []).map((d) => ({ ...d, fromSceneId: scene.id }))]
 
   const next: GameState = {
     ...state,
@@ -139,7 +135,6 @@ function choose(state: GameState, sceneId: number, choiceId: string, scenes: Sce
     stats,
     flags,
     pending,
-    arrivals: state.arrivals,
     history: [...state.history, { sceneId, choiceId, delta }],
     overtimeToday: state.overtimeToday + (choice.overtime ? 1 : 0),
     lowestChefe: Math.min(state.lowestChefe, stats.chefe),
@@ -155,18 +150,16 @@ function advance(state: GameState, scenes: Scene[]): GameState {
   if (state.status !== 'playing' || state.phase !== 'outcome') return state
   if (state.ending) return { ...state, status: 'ended' }
 
-  const last = state.sceneIndex >= scenes.length - 1
-  if (last) {
+  if (state.sceneIndex >= scenes.length - 1) {
     return { ...state, status: 'ended', ending: finalEnding(state.stats), endReason: null }
   }
 
-  const endOfDay = (state.sceneIndex + 1) % RULES.scenesPerDay === 0
-  if (endOfDay) {
-    const day = dayOf(state.sceneIndex)
-    const recovered = nightRecovery(state.overtimeToday)
-    const { stats, delta } = applyEffects(state.stats, { ...RULES.dailyPressure, energia: recovered })
-    const flags =
-      state.stats.chefe < RULES.warningBelow ? [...new Set([...state.flags, `aviso-rh-${day}`])] : state.flags
+  const endOfPart = (state.sceneIndex + 1) % RULES.scenesPerPart === 0
+  if (endOfPart) {
+    const part = partOf(state.sceneIndex)
+    const recovered = breakRecovery(state.overtimeToday)
+    const { stats, delta } = applyEffects(state.stats, { ...RULES.breakPressure, energia: recovered })
+    const flags = state.stats.chefe < RULES.warningBelow ? [...new Set([...state.flags, `aviso-${part}`])] : state.flags
     const early = checkEarlyEnd(stats)
     if (early) {
       return {
@@ -175,26 +168,30 @@ function advance(state: GameState, scenes: Scene[]): GameState {
         stats,
         flags,
         ending: early.ending,
-        endReason: `No fim do expediente, os problemas acumulados cobraram a conta. ${early.reason}`,
+        endReason: `No intervalo, os problemas acumulados cobraram a conta. ${early.reason}`,
         lowestChefe: Math.min(state.lowestChefe, stats.chefe),
       }
     }
     return {
       ...state,
-      status: 'dayEnd',
+      status: 'break',
       stats,
       flags,
       overtimeToday: 0,
-      lastNight: { day, recovered: delta.energia ?? 0, pressure: delta, statsAtClose: state.stats },
+      lastBreak: { part, recovered: delta.energia ?? 0, pressure: delta, statsAtClose: state.stats },
     }
   }
   return enterScene(state, state.sceneIndex + 1, scenes)
 }
 
-export function reduce(state: GameState, action: Action, scenes: Scene[] = SCENES): GameState {
+/**
+ * Reducer da partida. As cenas vêm da profissão do estado; testes podem injetar outra lista.
+ */
+export function reduce(state: GameState, action: Action, scenesOverride?: Scene[]): GameState {
+  const scenes = scenesOverride ?? scenesOf(state)
   switch (action.type) {
     case 'start':
-      return newGame(action.playerName ?? state.playerName)
+      return newGame(action.professionId ?? state.professionId, action.playerName ?? state.playerName)
     case 'setName':
       if (state.status !== 'intro') return state
       return { ...state, playerName: action.playerName.replace(/\s+/g, ' ').trimStart().slice(0, 24) }
@@ -205,14 +202,15 @@ export function reduce(state: GameState, action: Action, scenes: Scene[] = SCENE
       return choose(state, action.sceneId, action.choiceId, scenes)
     case 'continue':
       return advance(state, scenes)
-    case 'nextDay':
-      if (state.status !== 'dayEnd') return state
+    case 'nextPart':
+      if (state.status !== 'break') return state
       return enterScene(state, state.sceneIndex + 1, scenes)
     case 'reset':
-      return newGame(state.playerName)
+      return newGame(state.professionId, state.playerName)
   }
 }
 
-export function currentScene(state: GameState, scenes: Scene[] = SCENES): Scene {
+export function currentScene(state: GameState, scenesOverride?: Scene[]): Scene {
+  const scenes = scenesOverride ?? scenesOf(state)
   return scenes[Math.min(state.sceneIndex, scenes.length - 1)]
 }

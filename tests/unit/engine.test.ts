@@ -1,35 +1,41 @@
 import { describe, expect, it } from 'vitest'
-import { SCENES } from '../../src/content/scenes'
+import { getProfession } from '../../src/content/professions'
 import { currentScene, newGame, reduce, resolveScene } from '../../src/engine/engine'
-import { RULES } from '../../src/engine/rules'
-import type { EndingId, GameState } from '../../src/engine/types'
-import { STRATEGIES, findPath, play, playPath, rng } from '../helpers'
+import { RULES, breakRecovery } from '../../src/engine/rules'
+import type { GameState, ProfessionId } from '../../src/engine/types'
+import { ENDING_IDS, PROFESSION_IDS, STRATEGIES, findPath, play, playPath, rng } from '../helpers'
 
-const begin = () => reduce(newGame(), { type: 'beginWork' })
+const begin = (p: ProfessionId = 'programador') => reduce(newGame(p), { type: 'beginWork' })
 const choose = (s: GameState, id: string) => reduce(s, { type: 'choose', sceneId: currentScene(s).id, choiceId: id })
 const next = (s: GameState) => {
   let x = reduce(s, { type: 'continue' })
-  if (x.status === 'dayEnd') x = reduce(x, { type: 'nextDay' })
+  if (x.status === 'break') x = reduce(x, { type: 'nextPart' })
   return x
 }
 /** Avança escolhendo a sequência dada a partir do estado atual. */
 const walk = (s: GameState, ids: string[]) => ids.reduce((acc, id) => next(choose(acc, id)), s)
 
 describe('estado inicial', () => {
-  it('começa com 70/70/70/100 na introdução', () => {
-    const s = newGame('  Ana  ')
-    expect(s.stats).toEqual({ chefe: 70, cliente: 70, qualidade: 70, energia: 100 })
+  it('começa na introdução da profissão escolhida, com 70/70/70 e energia 80', () => {
+    const s = newGame('garcom', '  Ana  ')
+    expect(s.professionId).toBe('garcom')
+    expect(s.stats).toEqual({ chefe: 70, cliente: 70, qualidade: 70, energia: 80 })
     expect(s.status).toBe('intro')
     expect(s.playerName).toBe('Ana')
   })
-  it('beginWork leva à situação 1', () => {
-    const s = begin()
-    expect(s.status).toBe('playing')
-    expect(currentScene(s).id).toBe(1)
+  it('beginWork leva à primeira situação da profissão', () => {
+    expect(currentScene(begin('caixa')).title).toBe('Abrindo o caixa')
+    expect(currentScene(begin('garcom')).title).toBe('O de sempre')
+    expect(currentScene(begin('programador')).title).toBe('Seu primeiro projeto')
+  })
+  it('start troca de profissão e mantém o nome; reset reinicia a mesma profissão', () => {
+    const s = reduce(newGame('caixa', 'Bia'), { type: 'start', professionId: 'garcom' })
+    expect(s.professionId).toBe('garcom')
+    expect(s.playerName).toBe('Bia')
+    expect(reduce(walk(begin('caixa'), ['a', 'a']), { type: 'reset' }).professionId).toBe('caixa')
   })
   it('setName só funciona na introdução e limita o tamanho', () => {
-    const s = reduce(newGame(), { type: 'setName', playerName: 'x'.repeat(40) })
-    expect(s.playerName).toHaveLength(24)
+    expect(reduce(newGame(), { type: 'setName', playerName: 'x'.repeat(40) }).playerName).toHaveLength(24)
     const playing = begin()
     expect(reduce(playing, { type: 'setName', playerName: 'Z' })).toBe(playing)
   })
@@ -37,11 +43,10 @@ describe('estado inicial', () => {
 
 describe('decisões', () => {
   it('aplica os efeitos imediatos da escolha', () => {
-    const s = choose(begin(), 'b') // começar a programar: chefe +8, qualidade -8, energia -6
-    expect(s.stats).toEqual({ chefe: 78, cliente: 70, qualidade: 62, energia: 94 })
+    const s = choose(begin('caixa'), 'a') // contar o fundo de troco: chefe -2, qualidade +8, energia -2
+    expect(s.stats).toEqual({ chefe: 68, cliente: 70, qualidade: 78, energia: 78 })
     expect(s.phase).toBe('outcome')
-    expect(s.outcome?.delta).toEqual({ chefe: 8, qualidade: -8, energia: -6 })
-    expect(s.flags).toContain('comecou-sem-entender')
+    expect(s.flags).toContain('conferiu-fundo')
   })
 
   it('ignora cliques duplicados: a mesma decisão não conta duas vezes', () => {
@@ -57,88 +62,90 @@ describe('decisões', () => {
     expect(reduce(s, { type: 'choose', sceneId: 1, choiceId: 'z' })).toBe(s)
   })
 
-  it('ignora "continuar" antes de decidir e "próximo dia" fora do fim do dia', () => {
+  it('ignora "continuar" antes de decidir e "próximo turno" fora do intervalo', () => {
     const s = begin()
     expect(reduce(s, { type: 'continue' })).toBe(s)
-    expect(reduce(s, { type: 'nextDay' })).toBe(s)
-  })
-})
-
-describe('dias e energia', () => {
-  it('fecha o dia depois de 5 situações, recupera energia e aplica a pressão diária', () => {
-    let s = begin()
-    for (let i = 0; i < 4; i++) s = next(choose(s, 'c'))
-    s = choose(s, 'c')
-    const before = s.stats
-    s = reduce(s, { type: 'continue' })
-    expect(s.status).toBe('dayEnd')
-    expect(s.lastNight?.day).toBe(1)
-    expect(s.stats.energia).toBe(Math.min(100, before.energia + RULES.nightRecovery))
-    expect(s.stats.chefe).toBe(before.chefe + RULES.dailyPressure.chefe)
-    s = reduce(s, { type: 'nextDay' })
-    expect(currentScene(s).id).toBe(6)
-    expect(currentScene(s).day).toBe(2)
-  })
-
-  it('hora extra reduz a recuperação da noite', () => {
-    let s = walk(begin(), ['c', 'a', 'a', 'a', 'b', 'a', 'c', 'a', 'a', 'a', 'a'])
-    expect(currentScene(s).id).toBe(12)
-    s = next(choose(s, 'b')) // trabalhar de madrugada
-    expect(s.overtimeToday).toBe(1)
-    s = walk(s, ['a', 'a'])
-    s = choose(s, 'a')
-    s = reduce(s, { type: 'continue' })
-    expect(s.status).toBe('dayEnd')
-    expect(s.lastNight?.recovered).toBeLessThanOrEqual(RULES.nightRecovery - RULES.overtimeRecoveryPenalty)
+    expect(reduce(s, { type: 'nextPart' })).toBe(s)
   })
 
   it('com pouca energia, cada decisão custa qualidade extra', () => {
-    let s = begin()
+    let s = begin('caixa')
     s = { ...s, stats: { ...s.stats, energia: 30 } }
-    s = choose(s, 'b') // energia -6 → 24
+    s = choose(s, 'a') // energia -2 → 28
     expect(s.outcome?.notes.length).toBe(1)
-    expect(s.outcome?.delta.qualidade).toBe(-8 + RULES.fatigueQualityPenalty)
+    expect(s.outcome?.delta.qualidade).toBe(8 + RULES.fatigueQualityPenalty)
+  })
+})
+
+describe('intervalo entre os turnos', () => {
+  it('acontece depois da 5ª decisão: recupera energia e aplica a pressão', () => {
+    let s = walk(begin('garcom'), ['a', 'a', 'a', 'a'])
+    s = choose(s, 'a')
+    const before = s.stats
+    s = reduce(s, { type: 'continue' })
+    expect(s.status).toBe('break')
+    expect(s.lastBreak?.part).toBe(1)
+    expect(s.stats.energia).toBe(Math.min(100, before.energia + RULES.breakRecovery))
+    expect(s.stats.chefe).toBe(before.chefe + RULES.breakPressure.chefe)
+    s = reduce(s, { type: 'nextPart' })
+    expect(currentScene(s).id).toBe(6)
+    expect(currentScene(s).part).toBe(2)
+  })
+
+  it('escolhas que invadem o descanso reduzem a recuperação', () => {
+    // Garçom, situação 5 não tem hora extra; usamos uma lista de cenas injetada para isolar a regra.
+    const scenes = getProfession('garcom').scenes.map((sc) => (sc.id === 3 ? { ...sc, choices: sc.choices.map((c) => ({ ...c, overtime: true })) as typeof sc.choices } : sc))
+    let s = reduce(newGame('garcom'), { type: 'beginWork' }, scenes)
+    for (let i = 0; i < 5; i++) {
+      s = reduce(s, { type: 'choose', sceneId: scenes[i].id, choiceId: 'a' }, scenes)
+      s = reduce(s, { type: 'continue' }, scenes)
+    }
+    expect(s.status).toBe('break')
+    expect(s.lastBreak?.recovered).toBeLessThanOrEqual(breakRecovery(1))
+  })
+
+  it('se a pressão do intervalo derrubar um indicador abaixo do limite, a demissão acontece ali', () => {
+    let s = walk(begin('garcom'), ['a', 'a', 'a', 'a'])
+    s = choose({ ...s, stats: { ...s.stats, qualidade: 30 } }, 'a')
+    s = { ...s, stats: { ...s.stats, qualidade: 12 } }
+    s = reduce(s, { type: 'continue' })
+    expect(s.status).toBe('ended')
+    expect(s.ending).toBe('demitido')
+    expect(s.endReason).toMatch(/intervalo/)
   })
 })
 
 describe('consequências futuras e memória de escolhas', () => {
-  it('aceitar escopo inflado (situação 4) cobra o preço na situação 13', () => {
-    let s = walk(begin(), ['a', 'a', 'a'])
-    s = next(choose(s, 'b')) // situação 4: "dar um jeito"
-    expect(s.pending.some((p) => p.atScene === 13)).toBe(true)
-    s = walk(s, ['b', 'a', 'c', 'a', 'a', 'a', 'a'])
-    expect(currentScene(s).id).toBe(12)
-    s = next(choose(s, 'c'))
-    expect(currentScene(s).id).toBe(13)
+  it('garçom: anotar "o de sempre" sem confirmar volta como prato errado na situação 4', () => {
+    let s = next(choose(begin('garcom'), 'b'))
+    expect(s.pending.some((p) => p.atScene === 4)).toBe(true)
+    s = walk(s, ['a', 'a'])
+    expect(currentScene(s).id).toBe(4)
     expect(s.arrivals).toHaveLength(1)
-    expect(s.arrivals[0].fromSceneId).toBe(4)
-    expect(s.arrivals[0].delta.energia).toBeLessThan(0)
-    expect(s.pending.some((p) => p.atScene === 13)).toBe(false)
+    expect(s.arrivals[0].fromSceneId).toBe(1)
+    expect(s.arrivals[0].delta.cliente).toBeLessThan(0)
   })
 
-  it('estimar com cuidado (situação 5) rende confiança na situação 9', () => {
-    let s = walk(begin(), ['a', 'a', 'a', 'a'])
-    s = next(choose(s, 'c'))
-    s = walk(s, ['a', 'a', 'a'])
+  it('caixa: assinar sem contar só pesa no fechamento se o fundo não foi conferido', () => {
+    let s = next(choose(begin('caixa'), 'b'))
+    s = walk(s, ['a', 'a', 'a', 'a', 'a', 'a', 'a'])
     expect(currentScene(s).id).toBe(9)
-    expect(s.arrivals[0]?.delta.chefe).toBeGreaterThan(0)
+    expect(s.arrivals.some((a) => a.fromSceneId === 1)).toBe(true)
   })
 
-  it('documentar (situação 10) muda o resultado de recusar mudanças (situação 11)', () => {
-    const base = walk(begin(), ['a', 'a', 'a', 'a', 'b', 'a', 'c', 'a', 'a'])
-    expect(currentScene(base).id).toBe(10)
+  it('a narrativa muda conforme escolhas anteriores (garçom, situação 4)', () => {
+    const stats = newGame().stats
+    const s4 = getProfession('garcom').scenes[3]
+    expect(resolveScene(s4, { flags: ['confirmou-pedido'], stats }).lines.join()).toMatch(/certinho/)
+    expect(resolveScene(s4, { flags: [], stats }).variantMatched).toBe(false)
+  })
+
+  it('programador: documentar muda o resultado de recusar mudanças (situação 7)', () => {
+    const base = walk(begin(), ['a', 'a', 'a', 'a', 'b'])
+    expect(currentScene(base).id).toBe(6)
     const comDoc = choose(next(choose(base, 'a')), 'c')
     const semDoc = choose(next(choose(base, 'c')), 'c')
     expect(comDoc.outcome!.delta.cliente!).toBeGreaterThan(semDoc.outcome!.delta.cliente!)
-    expect(comDoc.outcome!.text).not.toBe(semDoc.outcome!.text)
-  })
-
-  it('a narrativa da situação 15 muda conforme a promessa feita na situação 5', () => {
-    const stats = newGame().stats
-    const s15 = SCENES[14]
-    expect(resolveScene(s15, { flags: ['promessa-sexta'], stats }).lines.join()).toMatch(/TUDO/)
-    expect(resolveScene(s15, { flags: ['promessa-realista'], stats }).lines.join()).toMatch(/realista/)
-    expect(resolveScene(s15, { flags: [], stats }).variantMatched).toBe(false)
   })
 
   it('consequência condicional não dispara se a condição deixou de valer', () => {
@@ -157,83 +164,50 @@ describe('consequências futuras e memória de escolhas', () => {
 describe('demissão antecipada e esgotamento', () => {
   it('demite assim que a confiança do chefe despenca', () => {
     let s = begin()
-    s = { ...s, stats: { ...s.stats, chefe: 18 } }
-    s = choose(s, 'a') // chefe -3 → 15
+    s = choose({ ...s, stats: { ...s.stats, chefe: 18 } }, 'a') // chefe -3 → 15
     expect(s.ending).toBe('demitido')
-    expect(s.endReason).toMatch(/Roberto/)
     s = reduce(s, { type: 'continue' })
     expect(s.status).toBe('ended')
     expect(reduce(s, { type: 'choose', sceneId: 1, choiceId: 'b' })).toBe(s)
   })
 
   it('esgota quando a energia chega a zero', () => {
-    let s = begin()
-    s = { ...s, stats: { ...s.stats, energia: 5 } }
-    s = choose(s, 'b')
+    const s = choose({ ...begin(), stats: { ...begin().stats, energia: 5 } }, 'b')
     expect(s.ending).toBe('esgotado')
   })
 
   it('uma consequência atrasada também pode demitir ao chegar', () => {
     let s = begin()
-    s = {
-      ...s,
-      stats: { ...s.stats, cliente: 15 },
-      pending: [{ atScene: 2, effects: { cliente: -20 }, speaker: 'marcelo', text: 'O Marcelo desistiu.', fromSceneId: 1 }],
-    }
-    s = choose(s, 'c')
-    s = reduce(s, { type: 'continue' })
+    s = { ...s, stats: { ...s.stats, cliente: 15 }, pending: [{ atScene: 2, effects: { cliente: -20 }, speaker: 'marcelo', text: 'O Marcelo desistiu.', fromSceneId: 1 }] }
+    s = reduce(choose(s, 'c'), { type: 'continue' })
     expect(s.status).toBe('ended')
     expect(s.ending).toBe('demitido')
     expect(s.endReason).toMatch(/O Marcelo desistiu/)
   })
 })
 
-describe('partida completa', () => {
-  it('termina depois de exatamente 25 decisões quando não há fim antecipado', () => {
-    const { state, path } = play(STRATEGIES['boa prática'])
-    expect(path).toHaveLength(25)
+describe.each(PROFESSION_IDS)('partida completa: %s', (prof) => {
+  it('termina depois de exatamente 10 decisões quando não há fim antecipado', () => {
+    const { state, path } = play(STRATEGIES['boa prática'], prof)
+    expect(path).toHaveLength(10)
     expect(state.status).toBe('ended')
-    expect(state.history.map((h) => h.sceneId)).toEqual(SCENES.map((s) => s.id))
+    expect(state.history.map((h) => h.sceneId)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
   })
 
-  it('reiniciar volta ao estado inicial mantendo o nome', () => {
-    const { state } = play(STRATEGIES['boa prática'])
-    const r = reduce({ ...state, playerName: 'Bia' }, { type: 'reset' })
-    expect(r.stats).toEqual(RULES.initialStats)
-    expect(r.history).toEqual([])
-    expect(r.playerName).toBe('Bia')
-  })
-
-  it('os indicadores ficam sempre entre 0 e 100 em 2000 partidas aleatórias', () => {
+  it('os indicadores ficam sempre entre 0 e 100 em 1500 partidas aleatórias', () => {
     const r = rng(42)
-    for (let i = 0; i < 2000; i++) {
-      const { state } = play((_s, cs) => cs[Math.floor(r() * 3)])
+    for (let i = 0; i < 1500; i++) {
+      const { state } = play((_s, cs) => cs[Math.floor(r() * 3)], prof)
       for (const v of Object.values(state.stats)) {
         expect(v).toBeGreaterThanOrEqual(0)
         expect(v).toBeLessThanOrEqual(100)
       }
     }
   })
-})
 
-describe('os seis finais são alcançáveis', () => {
-  const endings: EndingId[] = ['funcionario-do-mes', 'promovido', 'efetivado', 'ultima-chance', 'demitido', 'esgotado']
-  it.each(endings)('%s', (ending) => {
-    const path = findPath(ending)
-    expect(path, `nenhum caminho para ${ending}`).not.toBeNull()
-    expect(playPath(path!).ending).toBe(ending)
-  })
-})
-
-describe('fechamento do dia', () => {
-  it('se a pressão da noite derrubar um indicador abaixo do limite, a demissão acontece no fim do expediente', () => {
-    let s = walk(begin(), ['a', 'a', 'a', 'a'])
-    s = { ...s, stats: { ...s.stats, qualidade: 14 } }
-    s = choose(s, 'a') // promessa realista: qualidade +6 → 20; pressão -3 → 17 (ainda vivo)
-    s = { ...s, stats: { ...s.stats, qualidade: 12 } }
-    s = reduce(s, { type: 'continue' })
-    expect(s.status).toBe('ended')
-    expect(s.ending).toBe('demitido')
-    expect(s.endReason).toMatch(/fim do expediente/)
+  it.each(ENDING_IDS)('o final "%s" é alcançável', (ending) => {
+    const path = findPath(ending, prof)
+    expect(path, `nenhum caminho para ${ending} em ${prof}`).not.toBeNull()
+    expect(playPath(path!, prof).ending).toBe(ending)
   })
 })

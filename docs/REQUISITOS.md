@@ -1,5 +1,25 @@
 # Análise de requisitos — NÃO SEJA DEMITIDO!
 
+## v2 — múltiplas profissões (entrega enxuta)
+
+| ID | Requisito | Onde |
+|---|---|---|
+| RF-v2-01 | Tela de escolha de profissão | `components/ProfessionSelect.tsx` |
+| RF-v2-02 | 3 profissões jogáveis: Programador, Garçom, Operador de caixa | `content/professions/` |
+| RF-v2-03 | 10 decisões por profissão, 3 alternativas cada, com reação e consequências futuras leves | `*.scenes.ts` |
+| RF-v2-04 | 4 indicadores: confiança do chefe, satisfação do cliente, qualidade do trabalho, energia | `engine/rules.ts` |
+| RF-v2-05 | 4 finais: Promovido, Sobreviveu, Demitido, Esgotado | `engine/rules.ts`, `content/endings.ts` |
+| RF-v2-06 | "Jogar novamente" e "Tentar outra profissão" no resultado | `components/Ending.tsx` |
+| RF-v2-07 | Profissão atual e progresso visíveis durante o jogo | `components/TopBar.tsx` |
+| RF-v2-08 | Compartilhar resultado (card com a profissão) e salvar progresso localmente | `share/`, `state/persistence.ts` |
+
+Fora do escopo desta entrega, por decisão do pedido: ranking, login, banco de dados, sistema online, 25 decisões por profissão.
+
+---
+
+> O restante deste documento descreve a v1 (semana de 25 decisões do programador).
+
+
 ## Visão do produto
 
 Jogo web narrativo de decisões, em português brasileiro, sobre a primeira semana de um funcionário recém-contratado numa empresa de tecnologia. Ensina Engenharia de Requisitos de forma indireta: o jogador vive as situações antes de saber os nomes dos conceitos.

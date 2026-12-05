@@ -2,7 +2,7 @@
 // Uso: npx tsx scripts/capture-promo.ts [baseUrl]   (com o jogo rodando em dev ou preview)
 // Saída: promo/capturas/*.png — fora do bundle de produção.
 import { chromium, type Page } from '@playwright/test'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { findPath } from '../tests/helpers'
 
 const BASE = process.argv[2] ?? 'http://localhost:5179'
@@ -23,22 +23,20 @@ async function phone(scale = 3) {
   return { ctx, page }
 }
 
-async function start(page: Page, name = 'Você') {
+async function start(page: Page, profession: 'programador' | 'garcom' | 'caixa', name = 'Você') {
   await page.goto(BASE)
   await page.evaluate(() => localStorage.clear())
   await page.reload()
-  await page.getByRole('button', { name: 'Iniciar expediente' }).click()
-  await page.getByRole('button', { name: 'Continuar' }).click()
+  await page.getByRole('button', { name: 'Escolher profissão' }).click()
+  await page.locator(`[data-profession="${profession}"]`).click()
   await page.getByRole('textbox').fill(name)
-  await page.getByRole('button', { name: 'Pendurar o crachá' }).click()
-  await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByRole('button', { name: 'Bater o ponto' }).click()
 }
 
 async function play(page: Page, path: string[]) {
   for (const id of path) {
     await page.waitForSelector('.choice:not([disabled]), .dayend, .reveal')
-    if (await page.locator('.dayend').isVisible()) await page.getByRole('button', { name: /^Começar / }).click()
+    if (await page.locator('.dayend').isVisible()) await page.getByRole('button', { name: 'Voltar ao trabalho' }).click()
     if (await page.locator('.reveal').isVisible()) return
     await page.locator(`.choice[data-choice="${id}"]`).click()
     await page.locator('.outcome .btn--primary').click()
@@ -48,7 +46,7 @@ async function play(page: Page, path: string[]) {
 
 const shot = (page: Page, name: string, fullPage = false) => page.screenshot({ path: `${OUT}/${name}.png`, fullPage })
 
-// 1. Tela inicial
+// 1–2. Tela inicial e escolha de profissão
 {
   const { ctx, page } = await phone()
   await page.goto(BASE)
@@ -56,41 +54,40 @@ const shot = (page: Page, name: string, fullPage = false) => page.screenshot({ p
   await page.reload()
   await page.waitForTimeout(1800)
   await shot(page, '01-tela-inicial')
-  // 2. Personagens
-  await page.getByRole('button', { name: 'Iniciar expediente' }).click()
-  await page.waitForTimeout(500)
-  await shot(page, '02a-contratacao')
-  await page.getByRole('button', { name: 'Continuar' }).click()
-  await page.getByRole('textbox').fill('Você')
-  await page.getByRole('button', { name: 'Pendurar o crachá' }).click()
-  await page.waitForTimeout(1200)
-  await shot(page, '02-personagens')
+  await page.getByRole('button', { name: 'Escolher profissão' }).click()
+  await page.waitForTimeout(900)
+  await shot(page, '02-escolha-de-profissao')
+  for (const prof of ['programador', 'garcom', 'caixa'] as const) {
+    await page.locator(`[data-profession="${prof}"]`).click()
+    await page.waitForTimeout(900)
+    await shot(page, `02-personagens-${prof}`)
+    await page.getByRole('button', { name: 'Trocar' }).click()
+    await page.waitForTimeout(400)
+  }
   await ctx.close()
 }
 
-// 3–5. Decisão difícil, consequência inesperada e perda de confiança do chefe
+// 3–5. Decisão difícil, consequência inesperada e perda de confiança do chefe (garçom)
 {
   const { ctx, page } = await phone()
-  await start(page)
-  await play(page, ['a', 'a', 'a', 'b', 'b', 'a', 'c', 'a', 'a', 'a', 'a'])
+  await start(page, 'garcom')
+  await page.waitForTimeout(1400)
+  await shot(page, '03-decisao-dificil-garcom')
+  await play(page, ['b', 'a', 'a'])
   await page.waitForTimeout(1600)
-  await shot(page, '03-decisao-dificil-22h47')
-  await page.locator('.choice[data-choice="c"]').click()
-  await page.locator('.outcome .btn--primary').click()
-  await page.waitForTimeout(1800)
   await page.evaluate(() => window.scrollTo(0, 0))
   await shot(page, '04-consequencia-inesperada')
-  await page.locator('.choice[data-choice="c"]').click() // "É impossível." → chefe -10
+  await page.locator('.choice[data-choice="b"]').click() // "Isso É bem passado." → chefe e cliente despencam
   await page.waitForTimeout(1400)
-  await shot(page, '05-perda-de-confianca-do-chefe')
+  await shot(page, '05-perda-de-confianca')
   await ctx.close()
 }
 
-// 6. Demissão
+// 6. Demissão (caixa)
 {
   const { ctx, page } = await phone()
-  await start(page)
-  await play(page, findPath('demitido')!)
+  await start(page, 'caixa')
+  await play(page, findPath('demitido', 'caixa')!)
   await page.waitForTimeout(400)
   await shot(page, '06a-demissao-antes-do-carimbo')
   await page.waitForTimeout(2600)
@@ -98,11 +95,11 @@ const shot = (page: Page, name: string, fullPage = false) => page.screenshot({ p
   await ctx.close()
 }
 
-// 7–8. Promoção e resultado compartilhável
+// 7–8. Promoção e resultado compartilhável (programador)
 {
   const { ctx, page } = await phone()
-  await start(page, 'Você')
-  await play(page, findPath('promovido')!)
+  await start(page, 'programador')
+  await play(page, findPath('promovido', 'programador')!)
   await page.waitForTimeout(3200)
   await shot(page, '07-tela-de-promocao')
   await page.getByRole('button', { name: 'Ver meu resultado' }).click()
@@ -120,31 +117,21 @@ const shot = (page: Page, name: string, fullPage = false) => page.screenshot({ p
       fr.readAsDataURL(blob)
     })
   }, src)
-  const { writeFileSync } = await import('node:fs')
   writeFileSync(`${OUT}/08b-card-1080x1350.png`, Buffer.from(b64, 'base64'))
-  await shot(page, '09-resultado-pagina-inteira', true)
   await ctx.close()
 }
 
-// Extras: outros finais e desktop
-for (const ending of ['funcionario-do-mes', 'efetivado', 'ultima-chance', 'esgotado'] as const) {
+// Extras: outros finais
+for (const [prof, ending] of [
+  ['garcom', 'sobreviveu'],
+  ['caixa', 'esgotado'],
+  ['garcom', 'promovido'],
+] as const) {
   const { ctx, page } = await phone(2)
-  await start(page)
-  await play(page, findPath(ending)!)
+  await start(page, prof)
+  await play(page, findPath(ending, prof)!)
   await page.waitForTimeout(3000)
-  await shot(page, `extra-final-${ending}`)
-  await page.getByRole('button', { name: 'Ver meu resultado' }).click()
-  await page.waitForTimeout(600)
-  await shot(page, `extra-resultado-${ending}`)
-  await ctx.close()
-}
-{
-  const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, locale: 'pt-BR' })
-  const page = await ctx.newPage()
-  await start(page)
-  await play(page, ['a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a', 'a'])
-  await page.waitForTimeout(1500)
-  await shot(page, 'extra-desktop-rh')
+  await shot(page, `extra-final-${prof}-${ending}`)
   await ctx.close()
 }
 

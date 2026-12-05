@@ -2,7 +2,7 @@
 // Web Share com arquivo → Web Share só com link → área de transferência → seleção manual.
 
 export const GAME_TITLE = 'NÃO SEJA DEMITIDO!'
-export const SLOGAN = '25 decisões. 5 dias. 1 emprego.'
+export const SLOGAN = '3 profissões. 10 decisões. 1 emprego.'
 
 export function gameUrl(): string {
   if (typeof window === 'undefined') return ''
@@ -10,7 +10,7 @@ export function gameUrl(): string {
 }
 
 export function buildShareText(line: string, perf: number): string {
-  return `${line} Desempenho: ${perf}/100 no ${GAME_TITLE} — ${SLOGAN} Você sobrevive à primeira semana?`
+  return `${line} Desempenho: ${perf}/100 no ${GAME_TITLE} ${SLOGAN} Qual profissão você aguenta?`
 }
 
 export type ShareResult = 'shared-file' | 'shared-link' | 'copied' | 'cancelled' | 'unsupported'

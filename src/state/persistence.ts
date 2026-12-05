@@ -1,9 +1,11 @@
 import { SAVE_VERSION } from '../engine/engine'
 import { RULES, STAT_KEYS } from '../engine/rules'
-import type { GameState } from '../engine/types'
+import { isProfessionId } from '../content/professions'
+import type { EndingId, GameState, ProfessionId } from '../engine/types'
 
 export const SAVE_KEY = 'nao-seja-demitido:save'
 export const PREFS_KEY = 'nao-seja-demitido:prefs'
+export const RECORDS_KEY = 'nao-seja-demitido:recordes'
 
 interface SaveFile {
   version: number
@@ -11,8 +13,8 @@ interface SaveFile {
   state: GameState
 }
 
-const STATUSES = new Set(['intro', 'playing', 'dayEnd', 'ended'])
-const ENDINGS = new Set(['funcionario-do-mes', 'promovido', 'efetivado', 'ultima-chance', 'demitido', 'esgotado'])
+const STATUSES = new Set(['intro', 'playing', 'break', 'ended'])
+const ENDINGS = new Set(['promovido', 'sobreviveu', 'demitido', 'esgotado'])
 
 function storage(): Storage | null {
   try {
@@ -30,6 +32,7 @@ export function isValidState(s: unknown): s is GameState {
   if (!s || typeof s !== 'object') return false
   const g = s as Record<string, unknown>
   if (g.version !== SAVE_VERSION) return false
+  if (!isProfessionId(g.professionId)) return false
   if (!STATUSES.has(g.status as string)) return false
   if (!isInt(g.sceneIndex, 0, RULES.totalScenes - 1)) return false
   if (g.phase !== 'choosing' && g.phase !== 'outcome') return false
@@ -107,4 +110,34 @@ export function savePrefs(p: Prefs) {
   } catch {
     /* ignora */
   }
+}
+
+// Melhor resultado por profissão — fica só neste aparelho e alimenta a tela de escolha.
+
+const RANK: Record<EndingId, number> = { promovido: 4, sobreviveu: 3, esgotado: 2, demitido: 1 }
+
+export type Records = Partial<Record<ProfessionId, EndingId>>
+
+export function loadRecords(): Records {
+  try {
+    const raw = JSON.parse(storage()?.getItem(RECORDS_KEY) ?? '{}') as Record<string, unknown>
+    const out: Records = {}
+    for (const [k, v] of Object.entries(raw)) if (isProfessionId(k) && typeof v === 'string' && v in RANK) out[k] = v as EndingId
+    return out
+  } catch {
+    return {}
+  }
+}
+
+/** Guarda o resultado se for o melhor da profissão. Devolve os recordes atualizados. */
+export function recordResult(profession: ProfessionId, ending: EndingId): Records {
+  const records = loadRecords()
+  const prev = records[profession]
+  if (!prev || RANK[ending] > RANK[prev]) records[profession] = ending
+  try {
+    storage()?.setItem(RECORDS_KEY, JSON.stringify(records))
+  } catch {
+    /* ignora */
+  }
+  return records
 }

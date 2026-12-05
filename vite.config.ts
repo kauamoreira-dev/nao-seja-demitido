@@ -8,6 +8,8 @@ export default defineConfig({
     target: 'es2020',
     cssTarget: ['chrome87', 'safari14'],
     reportCompressedSize: true,
+    // Bundle único de ~160 kB comprimido (motor + 30 situações + arte SVG): dividir não compensa.
+    chunkSizeWarningLimit: 600,
   },
   test: {
     include: ['tests/unit/**/*.test.ts'],

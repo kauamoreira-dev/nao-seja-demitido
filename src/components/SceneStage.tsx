@@ -1,10 +1,11 @@
 import { motion } from 'motion/react'
-import { DeskEdge, MeetingWall, OfficeWall, WallClock } from '../art/Office'
+import { CheckoutEdge, DeskEdge, MarketWall, MeetingWall, OfficeWall, RestaurantWall, WallClock } from '../art/Office'
 import { Portrait } from '../art/Portrait'
 import { CHARACTERS } from '../content/characters'
-import type { Expression, Scene } from '../engine/types'
+import type { Expression, ProfessionPack, Scene } from '../engine/types'
 
 interface Props {
+  pack: ProfessionPack
   scene: Scene
   context: string
   lines: string[]
@@ -26,14 +27,20 @@ function Speaker({ scene }: { scene: Scene }) {
   )
 }
 
-function Presencial({ scene, lines, expression }: Props) {
+function Presencial({ pack, scene, lines, expression }: Props) {
+  const Wall = { escritorio: OfficeWall, restaurante: RestaurantWall, mercado: MarketWall }[pack.setting]
+  const Edge = pack.setting === 'mercado' ? CheckoutEdge : DeskEdge
   return (
-    <div className="stage stage--presencial">
+    <div className={`stage stage--presencial stage--${pack.setting}`}>
       <div className="stage-room">
-        <OfficeWall />
-        <div className="stage-clock">
-          <WallClock time={scene.time} size={52} />
-        </div>
+        <Wall />
+        {pack.setting === 'escritorio' ? (
+          <div className="stage-clock">
+            <WallClock time={scene.time} size={52} />
+          </div>
+        ) : (
+          <time className="stage-time">{scene.time}</time>
+        )}
         <motion.div
           key={scene.id}
           className="stage-portrait"
@@ -43,7 +50,7 @@ function Presencial({ scene, lines, expression }: Props) {
         >
           <ReactivePortrait scene={scene} expression={expression} />
         </motion.div>
-        <DeskEdge />
+        <Edge />
       </div>
       <div className="bubble" aria-live="polite">
         <Speaker scene={scene} />
@@ -89,7 +96,7 @@ function Reuniao({ scene, lines, expression }: Props) {
   )
 }
 
-function Chat({ scene, lines, expression }: Props) {
+function Chat({ pack, scene, lines, expression }: Props) {
   const c = CHARACTERS[scene.speaker]
   return (
     <div className="stage stage--chat">
@@ -100,7 +107,9 @@ function Chat({ scene, lines, expression }: Props) {
           </span>
           <span>
             <strong>{c.name}</strong>
-            <small>Papo Interno · {scene.time}</small>
+            <small>
+              {pack.chatName} · {scene.time}
+            </small>
           </span>
         </div>
         <div className="chat-body" aria-live="polite">
@@ -194,7 +203,7 @@ function Notificacao({ scene, lines, expression }: Props) {
   )
 }
 
-function Rh({ scene, lines, expression }: Props) {
+function Rh({ pack, scene, lines, expression }: Props) {
   return (
     <div className="stage stage--rh">
       <motion.article
@@ -204,7 +213,7 @@ function Rh({ scene, lines, expression }: Props) {
         transition={{ type: 'spring', stiffness: 150, damping: 18 }}
       >
         <header>
-          <span className="memo-org">Sinergia Digital S.A. · Recursos Humanos</span>
+          <span className="memo-org">{pack.company}</span>
           <span className="memo-subject">{scene.subject}</span>
         </header>
         <div className="memo-portrait">
@@ -217,7 +226,9 @@ function Rh({ scene, lines, expression }: Props) {
             </motion.p>
           ))}
         </div>
-        <p className="memo-sign">Patrícia — RH · {scene.time}</p>
+        <p className="memo-sign">
+          {CHARACTERS[scene.speaker].name} · {scene.time}
+        </p>
       </motion.article>
     </div>
   )

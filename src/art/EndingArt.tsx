@@ -17,41 +17,9 @@ function Frame({ children, label }: { children: React.ReactNode; label: string }
   )
 }
 
-function FuncionarioDoMes() {
+function Promovido({ bossId, role }: { bossId: string; role: string }) {
   return (
-    <Frame label="Seu retrato emoldurado no quadro de Funcionário do Mês, com faixa e estrela">
-      <rect width="320" height="240" fill="#EFE8D8" />
-      <g className="art-swing" style={{ transformOrigin: '160px 18px' }}>
-        <path d="M160 18 L112 46 M160 18 L208 46" stroke={INK} strokeWidth={3} />
-        <circle cx="160" cy="18" r="5" fill={INK} />
-        <rect x="96" y="46" width="128" height="150" fill={Y} transform="translate(7 6)" />
-        <rect x="96" y="46" width="128" height="150" fill="#8B5A2B" stroke={INK} strokeWidth={5} />
-        <rect x="110" y="60" width="100" height="100" fill={CREAM} stroke={INK} strokeWidth={3} />
-        <g transform="translate(70 22) scale(1)">
-          <PlayerFace mood="feliz" />
-        </g>
-        <rect x="106" y="168" width="108" height="20" fill={INK} />
-        <text x="160" y="182" textAnchor="middle" fill={Y} fontFamily="'Bricolage Grotesque Variable', sans-serif" fontWeight={800} fontSize={11}>
-          FUNCIONÁRIO DO MÊS
-        </text>
-      </g>
-      <g transform="translate(232 150) rotate(12)">
-        <path d="M0 -26 L7 -8 L26 -8 L11 4 L17 23 L0 12 L-17 23 L-11 4 L-26 -8 L-7 -8 Z" fill={Y} stroke={INK} strokeWidth={3} strokeLinejoin="round" />
-      </g>
-      <g transform="translate(64 168)">
-        <path d="M0 0 h32 v40 l-16 -10 l-16 10 z" fill={C} stroke={INK} strokeWidth={3} strokeLinejoin="round" />
-        <circle cx="16" cy="0" r="18" fill={Y} stroke={INK} strokeWidth={3} />
-        <text x="16" y="5" textAnchor="middle" fill={INK} fontFamily="'Bricolage Grotesque Variable', sans-serif" fontWeight={800} fontSize={14}>
-          1º
-        </text>
-      </g>
-    </Frame>
-  )
-}
-
-function Promovido() {
-  return (
-    <Frame label="Roberto entrega um crachá novo de Analista de Requisitos">
+    <Frame label={`O chefe entrega um crachá novo: ${role}`}>
       <rect width="320" height="240" fill={Y} />
       <g opacity={0.25} stroke={INK} strokeWidth={3}>
         {Array.from({ length: 12 }, (_, i) => (
@@ -59,7 +27,7 @@ function Promovido() {
         ))}
       </g>
       <g transform="translate(8 60)">
-        <Portrait who="roberto" expression="feliz" size={170} decorative />
+        <Portrait who={bossId} expression="feliz" size={170} decorative />
       </g>
       <g transform="translate(176 40) rotate(8)" className="art-pop">
         <rect x="0" y="20" width="110" height="150" rx="10" fill={INK} transform="translate(6 5)" />
@@ -70,52 +38,17 @@ function Promovido() {
         <g transform="translate(-35 6)">
           <PlayerFace mood="feliz" />
         </g>
-        <text x="55" y="148" textAnchor="middle" fill={INK} fontFamily="'Bricolage Grotesque Variable', sans-serif" fontWeight={800} fontSize={11}>
-          ANALISTA DE
-        </text>
-        <text x="55" y="161" textAnchor="middle" fill={INK} fontFamily="'Bricolage Grotesque Variable', sans-serif" fontWeight={800} fontSize={11}>
-          REQUISITOS
+        <text x="55" y="152" textAnchor="middle" fill={INK} fontFamily="'Bricolage Grotesque Variable', sans-serif" fontWeight={800} fontSize={role.length > 16 ? 9 : 11}>
+          {role.toUpperCase()}
         </text>
       </g>
     </Frame>
   )
 }
 
-function Efetivado() {
+function Sobreviveu() {
   return (
-    <Frame label="Contrato assinado com carimbo de efetivado e uma caneta">
-      <rect width="320" height="240" fill="#E3D9C4" />
-      <g transform="rotate(-4 160 120)">
-        <rect x="70" y="18" width="180" height="210" fill={INK} transform="translate(6 6)" />
-        <rect x="70" y="18" width="180" height="210" fill="#fff" stroke={INK} strokeWidth={4} />
-        <text x="160" y="46" textAnchor="middle" fill={INK} fontFamily="'Bricolage Grotesque Variable', sans-serif" fontWeight={800} fontSize={13}>
-          CONTRATO DE TRABALHO
-        </text>
-        <g stroke="#B9B1A3" strokeWidth={3} strokeLinecap="round">
-          {[64, 76, 88, 100, 112, 124].map((y) => (
-            <path key={y} d={`M88 ${y}h${y % 24 ? 144 : 110}`} />
-          ))}
-        </g>
-        <path d="M96 182 q14 -22 26 -2 q10 14 22 -6 q8 -10 18 4" stroke="#2747A8" strokeWidth={3} fill="none" strokeLinecap="round" />
-        <path d="M88 192h90" stroke={INK} strokeWidth={2} />
-        <g transform="rotate(-14 196 160)" className="art-stamp">
-          <rect x="146" y="140" width="100" height="36" rx="5" fill="none" stroke={C} strokeWidth={4} />
-          <text x="196" y="165" textAnchor="middle" fill={C} fontFamily="'Bricolage Grotesque Variable', sans-serif" fontWeight={800} fontSize={17}>
-            EFETIVADO
-          </text>
-        </g>
-      </g>
-      <g transform="translate(236 150) rotate(38)">
-        <rect width="16" height="78" rx="4" fill={Y} stroke={INK} strokeWidth={3} />
-        <path d="M0 78 L8 96 L16 78 Z" fill={CREAM} stroke={INK} strokeWidth={3} strokeLinejoin="round" />
-      </g>
-    </Frame>
-  )
-}
-
-function UltimaChance() {
-  return (
-    <Frame label="Crachá pendurado por um fio desfiado, com um post-it escrito uma semana">
+    <Frame label="Crachá pendurado por um fio desfiado, com um post-it: amanhã tem mais">
       <rect width="320" height="240" fill="#2A2A2E" />
       <rect x="0" y="0" width="320" height="18" fill={INK} />
       <g className="art-dangle" style={{ transformOrigin: '160px 18px' }}>
@@ -130,10 +63,10 @@ function UltimaChance() {
       <g transform="translate(220 150) rotate(-8)">
         <rect width="78" height="70" fill={Y} />
         <text x="39" y="30" textAnchor="middle" fill={INK} fontFamily="'Bricolage Grotesque Variable', sans-serif" fontWeight={800} fontSize={15}>
-          1 semana.
+          Amanhã
         </text>
         <text x="39" y="50" textAnchor="middle" fill={INK} fontFamily="'Bricolage Grotesque Variable', sans-serif" fontWeight={800} fontSize={15}>
-          UMA.
+          tem mais.
         </text>
       </g>
     </Frame>
@@ -159,7 +92,7 @@ function Demitido() {
         <path d="M120 150 h80" stroke="#7A5530" />
       </g>
       <text x="160" y="196" textAnchor="middle" fill={INK} fontFamily="'Bricolage Grotesque Variable', sans-serif" fontWeight={800} fontSize={16}>
-        PERTENCES — NOVATO(A)
+        PERTENCES
       </text>
     </Frame>
   )
@@ -194,16 +127,15 @@ function Esgotado() {
   )
 }
 
-const MAP: Record<EndingId, () => React.ReactElement> = {
-  'funcionario-do-mes': FuncionarioDoMes,
-  promovido: Promovido,
-  efetivado: Efetivado,
-  'ultima-chance': UltimaChance,
-  demitido: Demitido,
-  esgotado: Esgotado,
-}
-
-export function EndingArt({ ending }: { ending: EndingId }) {
-  const Art = MAP[ending]
-  return <Art />
+export function EndingArt({ ending, bossId, promotedRole }: { ending: EndingId; bossId: string; promotedRole: string }) {
+  switch (ending) {
+    case 'promovido':
+      return <Promovido bossId={bossId} role={promotedRole} />
+    case 'sobreviveu':
+      return <Sobreviveu />
+    case 'demitido':
+      return <Demitido />
+    case 'esgotado':
+      return <Esgotado />
+  }
 }

@@ -74,3 +74,29 @@ export function PracticeMark({ practice }: { practice: 'boa' | 'atalho' | 'risco
     </svg>
   )
 }
+
+/** Ícone de cada profissão: notebook, bandeja com cloche e caixa registradora. */
+export function ProfessionIcon({ id, size = 22 }: { id: 'programador' | 'garcom' | 'caixa'; size?: number }) {
+  const p = { width: size, height: size, viewBox: '0 0 24 24', 'aria-hidden': true as const, fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const }
+  if (id === 'programador')
+    return (
+      <svg {...p}>
+        <rect x="4" y="5" width="16" height="11" rx="1.5" />
+        <path d="M2 19h20M9 9l-2 2 2 2M15 9l2 2-2 2" />
+      </svg>
+    )
+  if (id === 'garcom')
+    return (
+      <svg {...p}>
+        <path d="M4 16a8 8 0 0 1 16 0z" />
+        <path d="M2 19h20M12 6v2" />
+        <circle cx="12" cy="5" r="1" fill="currentColor" />
+      </svg>
+    )
+  return (
+    <svg {...p}>
+      <rect x="3" y="10" width="18" height="10" rx="1.5" />
+      <path d="M6 10V5h8v5M17 13h1M6 16h3M11 16h3" />
+    </svg>
+  )
+}

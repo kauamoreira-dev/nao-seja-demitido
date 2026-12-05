@@ -4,7 +4,7 @@ import type { Stats } from '../engine/types'
 
 export interface CardData {
   playerName: string
-  endingTitle: string
+  professionName: string
   stamp: string
   tone: 'vitoria' | 'neutro' | 'derrota'
   stats: Stats
@@ -105,7 +105,7 @@ export async function renderCard(d: CardData): Promise<HTMLCanvasElement> {
   ctx.fillStyle = INK
   ctx.font = `700 40px ${BODY}`
   const who = d.playerName.trim() || 'Novato(a)'
-  ctx.fillText(`${who} terminou a primeira semana como:`.slice(0, 60), 64, 380)
+  ctx.fillText(`${who} · ${d.professionName}`.slice(0, 44), 64, 380)
 
   // Carimbo do resultado
   ctx.save()
@@ -138,7 +138,7 @@ export async function renderCard(d: CardData): Promise<HTMLCanvasElement> {
   const rows: [string, number][] = [
     ['Confiança do chefe', d.stats.chefe],
     ['Satisfação do cliente', d.stats.cliente],
-    ['Qualidade do projeto', d.stats.qualidade],
+    ['Qualidade do trabalho', d.stats.qualidade],
     ['Energia', d.stats.energia],
   ]
   ctx.fillStyle = INK
@@ -168,7 +168,7 @@ export async function renderCard(d: CardData): Promise<HTMLCanvasElement> {
   ctx.fillRect(0, H - 170, W, 170)
   ctx.fillStyle = INK
   ctx.font = `800 50px ${DISPLAY}`
-  ctx.fillText('Você sobrevive à primeira semana?', 64, H - 92)
+  ctx.fillText('Qual profissão você aguenta?', 64, H - 92)
   ctx.font = `700 34px ${BODY}`
   ctx.fillText(d.url.replace(/^https?:\/\//, '').replace(/\/$/, ''), 64, H - 42)
 

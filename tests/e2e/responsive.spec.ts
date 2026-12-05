@@ -16,17 +16,22 @@ for (const [w, h] of WIDTHS) {
     await page.evaluate(() => localStorage.clear())
     await page.reload()
     await noHorizontalScroll(page)
-    await freshStart(page)
+    await page.getByRole('button', { name: 'Escolher profissão' }).click()
+    await noHorizontalScroll(page)
+    for (const box of await page.locator('.job').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) {
+      expect(box).toBeGreaterThanOrEqual(48)
+    }
+    await freshStart(page, 'caixa')
     await noHorizontalScroll(page)
     for (const box of await page.locator('.choice').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) {
       expect(box).toBeGreaterThanOrEqual(48)
     }
-    // percorre formatos diferentes: e-mail, reunião, chat, presencial, fim do dia
+    // percorre formatos diferentes: presencial, chat (rádio), notificação, e o intervalo
     for (const id of ['a', 'a', 'a', 'a', 'a']) {
       await playPathUI(page, [id])
       await noHorizontalScroll(page)
     }
-    await expect(page.getByRole('heading', { name: 'Fim do expediente' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Intervalo do café' })).toBeVisible()
     await noHorizontalScroll(page)
   })
 }

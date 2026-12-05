@@ -2,9 +2,11 @@ import type { Condition, Effects, EndingId, GameState, StatKey, Stats } from './
 
 /** Regras numéricas do jogo. Todas em um só lugar para facilitar o balanceamento. */
 export const RULES = {
-  initialStats: { chefe: 70, cliente: 70, qualidade: 70, energia: 100 } as Stats,
-  scenesPerDay: 5,
-  totalScenes: 25,
+  /** Energia começa em 80: no primeiro dia ninguém dorme direito. */
+  initialStats: { chefe: 70, cliente: 70, qualidade: 70, energia: 80 } as Stats,
+  /** Dois turnos de 5 decisões, com um intervalo entre eles. */
+  scenesPerPart: 5,
+  totalScenes: 10,
 
   /** Demissão antecipada: qualquer indicador de trabalho igual ou abaixo do limite. */
   fireThreshold: { chefe: 15, cliente: 10, qualidade: 10 } as Record<Exclude<StatKey, 'energia'>, number>,
@@ -15,17 +17,17 @@ export const RULES = {
   fatigueBelow: 30,
   fatigueQualityPenalty: -3,
 
-  /** Recuperação ao fim de cada dia, reduzida por escolhas de hora extra no dia. */
-  nightRecovery: 18,
+  /** Recuperação no intervalo, reduzida por escolhas que invadem o descanso no turno. */
+  breakRecovery: 10,
   overtimeRecoveryPenalty: 10,
-  minNightRecovery: 4,
+  minBreakRecovery: 4,
 
   /** Acima deste valor, ganhos valem metade: quanto mais alto, mais difícil subir. */
   diminishingAbove: 80,
-  /** Ao fim de cada dia as expectativas sobem e pequenos problemas se acumulam. */
-  dailyPressure: { chefe: -5, cliente: -4, qualidade: -3 },
+  /** No intervalo as expectativas sobem e pequenos problemas se acumulam. */
+  breakPressure: { chefe: -5, cliente: -4, qualidade: -3 },
 
-  /** Aviso do RH quando a confiança do chefe fica abaixo disto ao fim do dia. */
+  /** Aviso quando a confiança do chefe fica abaixo disto no intervalo. */
   warningBelow: 35,
 } as const
 
@@ -76,36 +78,27 @@ export function evaluate(cond: Condition | undefined, state: Pick<GameState, 'fl
 
 /** Verifica fim antecipado. Esgotamento tem prioridade: a saúde vem antes do emprego. */
 export function checkEarlyEnd(s: Stats): { ending: EndingId; reason: string } | null {
-  if (s.energia <= RULES.burnoutAt) {
-    return { ending: 'esgotado', reason: 'Sua energia chegou a zero no meio da semana.' }
-  }
-  if (s.chefe <= RULES.fireThreshold.chefe) {
-    return { ending: 'demitido', reason: 'O Roberto perdeu de vez a confiança em você.' }
-  }
-  if (s.cliente <= RULES.fireThreshold.cliente) {
-    return { ending: 'demitido', reason: 'O Marcelo cancelou o contrato — e alguém precisava levar a culpa.' }
-  }
-  if (s.qualidade <= RULES.fireThreshold.qualidade) {
-    return { ending: 'demitido', reason: 'O app virou um castelo de cartas e desabou na frente de todo mundo.' }
-  }
+  if (s.energia <= RULES.burnoutAt) return { ending: 'esgotado', reason: 'Sua energia chegou a zero no meio do expediente.' }
+  if (s.chefe <= RULES.fireThreshold.chefe) return { ending: 'demitido', reason: 'O chefe perdeu de vez a paciência com você.' }
+  if (s.cliente <= RULES.fireThreshold.cliente)
+    return { ending: 'demitido', reason: 'Os clientes reclamaram tanto que alguém precisava levar a culpa.' }
+  if (s.qualidade <= RULES.fireThreshold.qualidade)
+    return { ending: 'demitido', reason: 'O trabalho virou um castelo de cartas e desabou na frente de todo mundo.' }
   return null
 }
 
 /**
- * Final ao término das 25 situações. Avaliado em ordem — o primeiro critério atendido vence,
+ * Final ao término das 10 decisões. Avaliado em ordem — o primeiro critério atendido vence,
  * o que garante que os finais sejam mutuamente exclusivos.
  */
 export function finalEnding(s: Stats): EndingId {
   const perf = performance(s)
-  const minWork = Math.min(s.chefe, s.cliente, s.qualidade)
-  if (s.energia < 12) return 'esgotado'
-  if (s.chefe < 42 || perf < 52) return 'demitido'
-  if (perf >= 82 && minWork >= 74 && s.energia >= 40) return 'funcionario-do-mes'
-  if (perf >= 72 && s.chefe >= 68 && s.energia >= 25) return 'promovido'
-  if (perf >= 61 && s.chefe >= 55) return 'efetivado'
-  return 'ultima-chance'
+  if (s.energia < 20) return 'esgotado'
+  if (s.chefe < 45 || perf < 56) return 'demitido'
+  if (perf >= 74 && s.chefe >= 66 && Math.min(s.cliente, s.qualidade) >= 62 && s.energia >= 25) return 'promovido'
+  return 'sobreviveu'
 }
 
-export function nightRecovery(overtimeToday: number): number {
-  return Math.max(RULES.minNightRecovery, RULES.nightRecovery - overtimeToday * RULES.overtimeRecoveryPenalty)
+export function breakRecovery(overtimeInPart: number): number {
+  return Math.max(RULES.minBreakRecovery, RULES.breakRecovery - overtimeInPart * RULES.overtimeRecoveryPenalty)
 }

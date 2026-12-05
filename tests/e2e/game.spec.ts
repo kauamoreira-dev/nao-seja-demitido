@@ -1,107 +1,121 @@
 import { expect, test } from '@playwright/test'
 import { ENDINGS } from '../../src/content/endings'
-import type { EndingId } from '../../src/engine/types'
-import { STRATEGIES, findPath, play } from '../helpers'
+import { getProfession } from '../../src/content/professions'
+import { ENDING_IDS, PROFESSION_IDS, STRATEGIES, findPath, play } from '../helpers'
 import { freshStart, playPathUI, savedState } from './utils'
 
-test.describe('fluxo completo', () => {
-  test('partida inteira com boas práticas: 5 dias, 25 decisões, resultado e card', async ({ page }) => {
-    const errors: string[] = []
-    page.on('pageerror', (e) => errors.push(e.message))
-    await freshStart(page, 'Kauã')
-    const { path } = play(STRATEGIES['boa prática'])
-    let dayEnds = 0
-    for (const id of path) {
-      await page.waitForSelector('.choice:not([disabled]), .dayend, .reveal')
-      if (await page.locator('.dayend').isVisible()) {
-        dayEnds++
-        await expect(page.getByRole('heading', { name: 'Fim do expediente' })).toBeVisible()
-        await page.getByRole('button', { name: /^Começar / }).click()
+test.describe('cada profissão do começo ao fim', () => {
+  for (const prof of PROFESSION_IDS) {
+    const pack = getProfession(prof)
+    test(`${pack.name}: 10 decisões, intervalo, resultado e card`, async ({ page }) => {
+      const errors: string[] = []
+      page.on('pageerror', (e) => errors.push(e.message))
+      await freshStart(page, prof, 'Kauã')
+      await expect(page.locator('.job-chip')).toHaveText(pack.name)
+      const { path } = play(STRATEGIES['boa prática'], prof)
+      let breaks = 0
+      for (const id of path) {
+        await page.waitForSelector('.choice:not([disabled]), .dayend, .reveal')
+        if (await page.locator('.dayend').isVisible()) {
+          breaks++
+          await expect(page.getByRole('heading', { name: pack.breakName })).toBeVisible()
+          await page.getByRole('button', { name: 'Voltar ao trabalho' }).click()
+        }
+        await page.locator(`.choice[data-choice="${id}"]`).click()
+        await expect(page.locator('.outcome-text')).toBeVisible()
+        await page.locator('.outcome .btn--primary').click()
       }
-      await page.locator(`.choice[data-choice="${id}"]`).click()
-      await expect(page.locator('.outcome-text')).toBeVisible()
-      await page.locator('.outcome .btn--primary').click()
+      expect(breaks).toBe(1)
+      await expect(page.getByRole('heading', { level: 1, name: 'Promovido' })).toBeVisible()
+      await page.getByRole('button', { name: 'Ver meu resultado' }).click()
+      await expect(page.getByText(pack.endings.promovido.message)).toBeVisible()
+      await expect(page.getByText('10 de 10')).toBeVisible()
+      const img = page.getByRole('img', { name: /Card do resultado/ })
+      await expect(img).toBeVisible()
+      expect(await img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(1080)
+      expect(errors).toEqual([])
+    })
+
+    for (const ending of ENDING_IDS) {
+      test(`${pack.name}: final "${ending}" alcançável pela interface`, async ({ page }) => {
+        const path = findPath(ending, prof)
+        expect(path).not.toBeNull()
+        await freshStart(page, prof)
+        await playPathUI(page, path!)
+        await expect(page.getByRole('heading', { level: 1, name: ENDINGS[ending].title })).toBeVisible()
+        expect((await savedState(page)).ending).toBe(ending)
+      })
     }
-    expect(dayEnds).toBe(4)
-    await expect(page.locator('.reveal')).toBeVisible()
-    await expect(page.getByRole('heading', { level: 1, name: 'Funcionário do mês' })).toBeVisible()
+  }
+})
+
+test.describe('replay', () => {
+  test('"Tentar outra profissão" volta à escolha mostrando o melhor resultado', async ({ page }) => {
+    await freshStart(page, 'garcom')
+    await playPathUI(page, play(STRATEGIES['boa prática'], 'garcom').path)
     await page.getByRole('button', { name: 'Ver meu resultado' }).click()
-    await expect(page.getByRole('heading', { name: 'Resumo da semana' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Suas decisões, uma por uma' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'O que essa semana ensina' })).toBeVisible()
-    await expect(page.getByText('25 de 25')).toBeVisible()
-    // card compartilhável gerado como imagem
-    const img = page.getByRole('img', { name: /Card do resultado/ })
-    await expect(img).toBeVisible()
-    expect(await img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(1080)
-    expect(errors).toEqual([])
+    await page.getByRole('button', { name: 'Tentar outra profissão' }).first().click()
+    await expect(page.getByRole('heading', { name: 'Qual vai ser o seu emprego?' })).toBeVisible()
+    await expect(page.locator('[data-profession="garcom"] .job-best')).toContainText('PROMOVIDO')
+    await expect(page.getByText('1 de 3 profissões jogadas')).toBeVisible()
+    await page.locator('[data-profession="caixa"]').click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Operador de caixa' })).toBeVisible()
   })
 
-  for (const ending of Object.keys(ENDINGS) as EndingId[]) {
-    test(`final alcançável pela interface: ${ending}`, async ({ page }) => {
-      const path = findPath(ending)
-      expect(path).not.toBeNull()
-      await freshStart(page)
-      await playPathUI(page, path!)
-      await expect(page.locator('.reveal')).toBeVisible()
-      await expect(page.getByRole('heading', { level: 1, name: ENDINGS[ending].title })).toBeVisible()
-      expect((await savedState(page)).ending).toBe(ending)
-    })
-  }
-
-  test('demissão antecipada mostra a sequência de demissão', async ({ page }) => {
-    const { path, state } = play(STRATEGIES['agradar o chefe'])
-    expect(state.history.length).toBeLessThan(25)
-    await freshStart(page)
-    await playPathUI(page, path)
-    await expect(page.locator('.reveal--demitido')).toBeVisible()
-    await expect(page.getByText(/A semana acabou mais cedo/)).toBeVisible()
-    await expect(page.locator('.reveal-reason')).toBeVisible()
-    await expect(page.getByRole('img', { name: /carimbado: DEMITIDO/ })).toBeVisible()
+  test('"Jogar novamente" reinicia a mesma profissão com indicadores iniciais', async ({ page }) => {
+    await freshStart(page, 'caixa')
+    await playPathUI(page, play(STRATEGIES['só atalhos'], 'caixa').path)
+    await page.getByRole('button', { name: 'Ver meu resultado' }).click()
+    await page.getByRole('button', { name: 'Jogar novamente' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Abrindo o caixa' })).toBeVisible()
+    const s = await savedState(page)
+    expect(s.professionId).toBe('caixa')
+    expect(s.stats).toEqual({ chefe: 70, cliente: 70, qualidade: 70, energia: 80 })
+    expect(s.history).toHaveLength(0)
   })
 })
 
 test.describe('salvamento', () => {
   test('recupera a partida depois de recarregar a página', async ({ page }) => {
-    await freshStart(page, 'Lia')
+    await freshStart(page, 'garcom', 'Lia')
     await playPathUI(page, ['a', 'a', 'a'])
     const before = await savedState(page)
     expect(before.history).toHaveLength(3)
     await page.reload()
-    await expect(page.getByRole('button', { name: 'Continuar partida' })).toBeVisible()
     await page.getByRole('button', { name: 'Continuar partida' }).click()
-    await expect(page.getByRole('heading', { level: 1, name: 'O orçamento limitado' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Bem passado. Bem. Passado.' })).toBeVisible()
+    await expect(page.locator('.job-chip')).toHaveText('Garçom')
     await expect(page.getByLabel(/Confiança do chefe: \d+ de 100/)).toHaveAttribute('aria-label', new RegExp(`${before.stats.chefe} de 100`))
   })
 
-  test('save corrompido não quebra o jogo', async ({ page }) => {
+  test('save corrompido ou da versão antiga não quebra o jogo', async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
     await page.goto('/')
-    await page.evaluate(() => localStorage.setItem('nao-seja-demitido:save', '{"version":1,"state":{"stats":"lol"}}'))
+    await page.evaluate(() => localStorage.setItem('nao-seja-demitido:save', '{"version":1,"state":{"stats":"lol","status":"dayEnd"}}'))
     await page.reload()
-    await expect(page.getByRole('button', { name: 'Iniciar expediente' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Escolher profissão' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Continuar partida' })).toHaveCount(0)
     expect(errors).toEqual([])
   })
 
   test('pausar volta ao início e continuar retoma no mesmo ponto', async ({ page }) => {
-    await freshStart(page)
+    await freshStart(page, 'caixa')
     await playPathUI(page, ['b'])
     await page.getByRole('button', { name: 'Pausar' }).click()
     await page.getByRole('button', { name: 'Continuar partida' }).click()
-    await expect(page.getByRole('heading', { level: 1, name: 'O pedido confuso' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'A melancia sem código' })).toBeVisible()
   })
 })
 
 test.describe('robustez da decisão', () => {
   test('duplo clique em uma alternativa conta uma única decisão', async ({ page }) => {
-    await freshStart(page)
-    await page.locator('.choice[data-choice="b"]').dblclick()
+    await freshStart(page, 'caixa')
+    await page.locator('.choice[data-choice="a"]').dblclick()
     await expect(page.locator('.outcome-text')).toBeVisible()
     const s = await savedState(page)
     expect(s.history).toHaveLength(1)
-    expect(s.stats.chefe).toBe(78)
+    expect(s.stats.qualidade).toBe(78)
   })
 
   test('teclado: 1, 2 e 3 escolhem; Enter continua', async ({ page }) => {
@@ -113,26 +127,14 @@ test.describe('robustez da decisão', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'O pedido confuso' })).toBeVisible()
     expect((await savedState(page)).history[0].choiceId).toBe('c')
   })
-
-  test('jogar novamente reinicia com indicadores iniciais', async ({ page }) => {
-    await freshStart(page)
-    await playPathUI(page, play(STRATEGIES['agradar o chefe']).path)
-    await page.getByRole('button', { name: 'Ver meu resultado' }).click()
-    await page.getByRole('button', { name: 'Jogar novamente' }).click()
-    await expect(page.getByRole('heading', { level: 1, name: 'Seu primeiro projeto' })).toBeVisible()
-    const s = await savedState(page)
-    expect(s.stats).toEqual({ chefe: 70, cliente: 70, qualidade: 70, energia: 100 })
-    expect(s.history).toHaveLength(0)
-  })
 })
 
 test.describe('consequências na interface', () => {
-  test('uma escolha de segunda-feira volta como consequência na quarta', async ({ page }) => {
-    await freshStart(page)
-    // situação 4 "b" (dar um jeito no orçamento) → consequência na situação 13
-    await playPathUI(page, ['a', 'a', 'a', 'b', 'b', 'a', 'c', 'a', 'a', 'a', 'a', 'c'])
-    await expect(page.getByRole('heading', { level: 1, name: 'O prazo impossível' })).toBeVisible()
-    await expect(page.getByText('Consequência da situação 4')).toBeVisible()
+  test('garçom: o "de sempre" sem confirmar volta como prato errado', async ({ page }) => {
+    await freshStart(page, 'garcom')
+    await playPathUI(page, ['b', 'a', 'a'])
+    await expect(page.getByRole('heading', { level: 1, name: 'Bem passado. Bem. Passado.' })).toBeVisible()
+    await expect(page.getByText('Consequência da decisão 1')).toBeVisible()
   })
 })
 
@@ -151,7 +153,7 @@ test.describe('áudio e compartilhamento', () => {
     await page.goto('/')
     await page.waitForTimeout(800)
     expect(await page.evaluate(() => (window as unknown as { __ac: number }).__ac)).toBe(0)
-    await page.getByRole('button', { name: 'Iniciar expediente' }).click()
+    await page.getByRole('button', { name: 'Escolher profissão' }).click()
     expect(await page.evaluate(() => (window as unknown as { __ac: number }).__ac)).toBe(1)
   })
 
@@ -161,8 +163,8 @@ test.describe('áudio e compartilhamento', () => {
       Object.defineProperty(navigator, 'share', { value: undefined, configurable: true })
       Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true })
     })
-    await freshStart(page)
-    await playPathUI(page, play(STRATEGIES['agradar o chefe']).path)
+    await freshStart(page, 'garcom')
+    await playPathUI(page, play(STRATEGIES['só atalhos'], 'garcom').path)
     await page.getByRole('button', { name: 'Ver meu resultado' }).click()
     await page.getByRole('button', { name: 'Compartilhar resultado' }).click()
     await expect(page.locator('.share-feedback')).toContainText('Copiamos o texto com o link')
@@ -178,27 +180,27 @@ test.describe('áudio e compartilhamento', () => {
       w.__shared = []
       Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true })
       Object.defineProperty(navigator, 'share', {
-        value: (d: { files?: File[] }) => {
-          w.__shared.push({ files: d.files?.map((f) => f.name) })
+        value: (d: { files?: File[]; text?: string }) => {
+          w.__shared.push({ files: d.files?.map((f) => f.name), text: d.text })
           return Promise.resolve()
         },
         configurable: true,
       })
     })
-    await freshStart(page)
-    await playPathUI(page, play(STRATEGIES['agradar o chefe']).path)
+    await freshStart(page, 'caixa')
+    await playPathUI(page, play(STRATEGIES['boa prática'], 'caixa').path)
     await page.getByRole('button', { name: 'Ver meu resultado' }).click()
     await expect(page.getByRole('img', { name: /Card do resultado/ })).toBeVisible()
     await page.getByRole('button', { name: 'Compartilhar resultado' }).click()
     await expect(page.locator('.share-feedback')).toHaveText('Card compartilhado!')
-    expect(await page.evaluate(() => (window as unknown as { __shared: unknown[] }).__shared)).toEqual([
-      { files: ['nao-seja-demitido-resultado.png'] },
-    ])
+    const shared = await page.evaluate(() => (window as unknown as { __shared: { files: string[]; text: string }[] }).__shared)
+    expect(shared[0].files).toEqual(['nao-seja-demitido-resultado.png'])
+    expect(shared[0].text).toContain('fiscal de caixa')
   })
 
   test('"Salvar imagem" baixa o PNG do card', async ({ page }) => {
-    await freshStart(page)
-    await playPathUI(page, play(STRATEGIES['agradar o chefe']).path)
+    await freshStart(page, 'programador')
+    await playPathUI(page, play(STRATEGIES['agradar o chefe'], 'programador').path)
     await page.getByRole('button', { name: 'Ver meu resultado' }).click()
     await expect(page.getByRole('img', { name: /Card do resultado/ })).toBeVisible()
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Salvar imagem' }).click()])
