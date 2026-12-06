@@ -1,10 +1,12 @@
 import { motion } from 'motion/react'
-import { CheckoutEdge, DeskEdge, MarketWall, MeetingWall, OfficeWall, RestaurantWall, WallClock } from '../art/Office'
+import { Backdrop, Foreground } from '../art/scenery'
+import { lightOf } from '../art/scenery/light'
+import { placeOf } from '../art/scenery/place'
 import { Portrait } from '../art/Portrait'
 import { POSE_FOR } from '../art/poses'
 import { CHARACTERS } from '../content/characters'
 import { isRemote } from '../engine/engine'
-import type { Expression, Pose, ProfessionPack, Scene } from '../engine/types'
+import type { Expression, Place, Pose, ProfessionPack, Scene } from '../engine/types'
 
 interface Props {
   pack: ProfessionPack
@@ -53,73 +55,92 @@ function Figure({ who, expression, pose, className }: { who: string; expression:
   )
 }
 
+const PLACE_WORD: Record<Place, string> = {
+  escritorio: 'No escritório',
+  reuniao: 'Na sala de reunião',
+  casa: 'Em casa, à noite',
+  salao: 'No salão da cantina',
+  mesa: 'Na mesa do cliente',
+  cozinha: 'Na cozinha',
+  caixa: 'No caixa do mercado',
+  onibus: 'No ônibus',
+}
+
+/**
+ * Cena em camadas, num "mundo" de 1600×900: fundo (cenário e plano médio), personagens e
+ * primeiro plano (móveis e objetos). O mundo é recortado pelo centro, então tudo fica
+ * alinhado em qualquer tela; só muda quanto do cenário aparece.
+ */
 function SceneIllustration({ pack, scene, expression, heroExpression, reading }: Omit<Props, 'lines'>) {
   const remote = isRemote(scene)
-  const Wall =
-    scene.format === 'reuniao' ? MeetingWall : { escritorio: OfficeWall, restaurante: RestaurantWall, mercado: MarketWall }[pack.setting]
-  const Edge = pack.setting === 'mercado' ? CheckoutEdge : DeskEdge
+  const place = placeOf(pack, scene)
+  const light = lightOf(scene.time)
+  const tense = expression === 'bravo' || expression === 'chocado'
   const speaker = CHARACTERS[scene.speaker]
-  const heroPose: Pose = remote && reading ? 'celular' : heroExpression === 'neutro' ? 'nenhuma' : POSE_FOR[heroExpression]
-  const description = remote
-    ? `Você, ${EXPRESSION_WORD[heroExpression]}, recebe uma mensagem de ${speaker.name}.`
-    : `${speaker.name}, ${EXPRESSION_WORD[expression]}, fala com você, que está ${EXPRESSION_WORD[heroExpression]}.` +
-      (scene.cameo ? ` Ao fundo, ${CHARACTERS[scene.cameo.who].name}.` : '')
+  // Em pose de repouso, cada protagonista faz o gesto da profissão (o garçom segura a bandeja).
+  const idle: Pose = pack.id === 'garcom' && !remote ? 'bandeja' : 'nenhuma'
+  const heroPose: Pose = remote && reading ? 'celular' : heroExpression === 'neutro' ? idle : POSE_FOR[heroExpression]
+  const description =
+    `${PLACE_WORD[place]}. ` +
+    (remote
+      ? `Você, ${EXPRESSION_WORD[heroExpression]}, recebe uma mensagem de ${speaker.name}.`
+      : `${speaker.name}, ${EXPRESSION_WORD[expression]}, fala com você, que está ${EXPRESSION_WORD[heroExpression]}.`) +
+    (scene.cameo ? ` Ao fundo, ${CHARACTERS[scene.cameo.who].name}.` : '')
 
   return (
-    <figure className={`scene-art ${remote ? 'is-remote' : 'is-live'}`} role="img" aria-label={description}>
-      <Wall />
-      {pack.setting === 'escritorio' && scene.format !== 'reuniao' ? (
-        <div className="stage-clock">
-          <WallClock time={scene.time} size={52} />
-        </div>
-      ) : (
-        <time className="stage-time">{scene.time}</time>
-      )}
+    <figure
+      className={`scene-art place--${place} light--${light} ${tense ? 'is-tense' : ''} ${remote ? 'is-remote' : 'is-live'}`}
+      role="img"
+      aria-label={description}
+    >
+      <div className="world">
+        <Backdrop place={place} scene={scene} light={light} />
 
-      {scene.cameo && (
-        <Figure
-          who={scene.cameo.who}
-          expression={scene.cameo.expression ?? 'neutro'}
-          pose={poseOf(scene.cameo.expression ?? 'neutro', scene.cameo.pose)}
-          className="fig--cameo"
-        />
-      )}
+        {scene.cameo && (
+          <Figure
+            who={scene.cameo.who}
+            expression={scene.cameo.expression ?? 'neutro'}
+            pose={poseOf(scene.cameo.expression ?? 'neutro', scene.cameo.pose)}
+            className="fig--cameo"
+          />
+        )}
 
-      <motion.div
-        className="fig-enter fig-enter--hero"
-        initial={{ x: -30, opacity: 0 }}
-        animate={{ x: 0, opacity: 1 }}
-        transition={{ type: 'spring', stiffness: 160, damping: 18 }}
-      >
-        <Figure who={pack.heroId} expression={heroExpression} pose={heroPose} className="fig--hero" />
-      </motion.div>
-
-      {remote ? (
         <motion.div
-          key={scene.id}
-          className="ping"
-          initial={{ scale: 0, rotate: -12 }}
-          animate={{ scale: 1, rotate: 0 }}
-          transition={{ delay: 0.25, type: 'spring', stiffness: 420, damping: 13 }}
-        >
-          <Portrait who={scene.speaker} expression={expression} size={64} decorative />
-          <span className="ping-dot" />
-        </motion.div>
-      ) : (
-        <motion.div
-          key={scene.id}
-          className="fig-enter fig-enter--speaker"
-          initial={{ x: 40, opacity: 0 }}
+          className="fig-enter fig-enter--hero"
+          initial={{ x: -30, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 150, damping: 17 }}
+          transition={{ type: 'spring', stiffness: 160, damping: 18 }}
         >
-          <Figure who={scene.speaker} expression={expression} pose={poseOf(expression, scene.pose)} className="fig--speaker" />
+          <Figure who={pack.heroId} expression={heroExpression} pose={heroPose} className="fig--hero" />
         </motion.div>
-      )}
 
-      <div className="scene-edge">
-        <Edge />
+        {remote ? (
+          <motion.div
+            key={scene.id}
+            className="ping"
+            initial={{ scale: 0, rotate: -12 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={{ delay: 0.25, type: 'spring', stiffness: 420, damping: 13 }}
+          >
+            <Portrait who={scene.speaker} expression={expression} size={64} decorative />
+            <span className="ping-dot" />
+          </motion.div>
+        ) : (
+          <motion.div
+            key={scene.id}
+            className="fig-enter fig-enter--speaker"
+            initial={{ x: 40, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 150, damping: 17 }}
+          >
+            <Figure who={scene.speaker} expression={expression} pose={poseOf(expression, scene.pose)} className="fig--speaker" />
+          </motion.div>
+        )}
+
+        <Foreground place={place} scene={scene} light={light} />
       </div>
+      {place !== 'escritorio' && <time className="stage-time">{scene.time}</time>}
+      <span className="scene-vignette" aria-hidden />
     </figure>
   )
 }

@@ -15,7 +15,10 @@ export type ProfessionId = 'programador' | 'garcom' | 'caixa'
 export type Expression = 'neutro' | 'feliz' | 'bravo' | 'preocupado' | 'chocado' | 'cansado' | 'confiante'
 
 /** Poses: camada de braços desenhada por cima de qualquer personagem. */
-export type Pose = 'nenhuma' | 'bracos-cruzados' | 'apontando' | 'maos-na-cabeca' | 'polegar' | 'mao-no-queixo' | 'acenando' | 'celular'
+export type Pose = 'nenhuma' | 'bracos-cruzados' | 'apontando' | 'maos-na-cabeca' | 'polegar' | 'mao-no-queixo' | 'acenando' | 'celular' | 'bandeja'
+
+/** Onde a cena acontece: define cenário, primeiro plano e posição dos personagens. */
+export type Place = 'escritorio' | 'reuniao' | 'casa' | 'salao' | 'mesa' | 'cozinha' | 'caixa' | 'onibus'
 
 /** Personagem extra ao fundo da cena (ex.: a colega observando). */
 export interface Cameo {
@@ -99,6 +102,12 @@ export interface Scene {
   pose?: Pose
   /** Coadjuvante visível ao fundo, quando fizer sentido. */
   cameo?: Cameo
+  /** Lugar da cena (padrão: derivado da profissão, do formato e de quem fala). */
+  place?: Place
+  /** Objetos que contam a situação (ex.: 'bolo', 'melancia', 'fila-longa'). */
+  props?: string[]
+  /** Texto do monitor (escritório) ou do visor de preço (caixa). */
+  screen?: string
   part: Part
   title: string
   format: SceneFormat

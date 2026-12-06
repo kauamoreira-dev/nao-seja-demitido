@@ -676,6 +676,16 @@ function Arms({ pose, who }: { pose: Pose; who: string }) {
           {hand(112, 182)}
         </g>
       )
+    case 'bandeja':
+      return (
+        <g className="pose pose--bandeja">
+          {arm('M156 200 Q182 176 172 140')}
+          <ellipse cx="170" cy="134" rx="40" ry="9" fill="#C9CFD2" stroke={INK} strokeWidth={4} />
+          <path d="M146 128 q24 -34 48 0 z" fill="#E3E8EA" stroke={INK} strokeWidth={4} strokeLinejoin="round" />
+          <circle cx="170" cy="96" r="4" fill={INK} />
+          {hand(170, 142, 9)}
+        </g>
+      )
     default:
       return null
   }

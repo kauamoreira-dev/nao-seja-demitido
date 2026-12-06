@@ -33,9 +33,10 @@ for (const [w, h] of WIDTHS) {
     const choices = await page.locator('.choices').boundingBox()
     expect(art!.height).toBeGreaterThan(180)
     if (w >= 1024) {
-      // Desktop: cena à esquerda, escolhas à direita, aproveitando a largura.
-      expect(art!.width).toBeGreaterThan(560)
-      expect(choices!.x).toBeGreaterThan(art!.x + art!.width)
+      // Desktop: a cena ocupa a largura toda e o painel de decisão fica sobre o lado direito do cenário.
+      expect(art!.width).toBeGreaterThan(900)
+      expect(choices!.x).toBeGreaterThan(art!.x + art!.width * 0.55)
+      expect(choices!.y + choices!.height).toBeLessThanOrEqual(art!.y + art!.height + 1)
     } else {
       // Celular e tablet: escolhas abaixo da cena.
       expect(choices!.y).toBeGreaterThan(art!.y + art!.height)

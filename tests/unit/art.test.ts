@@ -8,7 +8,7 @@ import { PROFESSIONS } from '../../src/content/professions'
 import type { Expression, Pose } from '../../src/engine/types'
 
 const EXPRESSIONS: Expression[] = ['neutro', 'feliz', 'preocupado', 'bravo', 'cansado', 'chocado', 'confiante']
-const POSES: Pose[] = ['nenhuma', 'bracos-cruzados', 'apontando', 'maos-na-cabeca', 'polegar', 'mao-no-queixo', 'acenando', 'celular']
+const POSES: Pose[] = ['nenhuma', 'bracos-cruzados', 'apontando', 'maos-na-cabeca', 'polegar', 'mao-no-queixo', 'acenando', 'celular', 'bandeja']
 const svg = (who: string, expression: Expression, pose: Pose = 'nenhuma') => renderToStaticMarkup(createElement(Portrait, { who, expression, pose }))
 
 describe('sistema visual de personagens', () => {

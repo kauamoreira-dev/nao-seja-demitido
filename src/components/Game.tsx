@@ -130,6 +130,17 @@ export function Game({
       <StatsHud stats={state.stats} delta={delta} pulseKey={`${scene.id}-${state.phase}`} />
 
       <main className="game-main" id="conteudo">
+        <SceneStage
+          pack={pack}
+          scene={scene}
+          lines={view.lines}
+          expression={expression}
+          heroExpression={heroExpression}
+          reading={choosing && isRemote(scene)}
+        />
+
+        {/* No celular os itens do painel se intercalam com a cena; no desktop viram um painel sobre o cenário. */}
+        <div className="side">
         <div className="scene-head">
           <p className="scene-count">
             <span className="scene-job">{pack.name} · </span>
@@ -164,15 +175,6 @@ export function Game({
           ))}
         </AnimatePresence>
         </div>
-
-        <SceneStage
-          pack={pack}
-          scene={scene}
-          lines={view.lines}
-          expression={expression}
-          heroExpression={heroExpression}
-          reading={choosing && isRemote(scene)}
-        />
 
         <section className="decision" aria-label="Sua decisão">
           {choosing ? (
@@ -246,6 +248,7 @@ export function Game({
             )
           )}
         </section>
+        </div>
       </main>
       <p className="sr-only" aria-live="polite">
         {CHARACTERS[scene.speaker].name} — {scene.title}

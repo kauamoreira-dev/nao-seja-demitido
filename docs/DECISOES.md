@@ -1,5 +1,19 @@
 # Decisões técnicas e de design
 
+## v4 — cenários imersivos
+
+| Decisão | Motivo |
+|---|---|
+| Cenas em três camadas (fundo + plano médio, personagens, primeiro plano) | Dá profundidade: os personagens ficam atrás da mesa, do balcão ou da esteira, e há figurantes no plano médio. |
+| "Mundo" de 1600×900 recortado pelo centro | Cenário, objetos e personagens usam as mesmas coordenadas; no celular aparece o miolo (x≈205–1020) com leve zoom, no desktop aparece mais cenário. |
+| Lugares (`place`): escritório, reunião, casa, salão, mesa, cozinha, caixa, ônibus | Deduzidos de profissão, formato e personagem (ex.: Tião → cozinha); cada cena pode sobrescrever. |
+| Objetos da cena (`props`) e tela/visor (`screen`) | O cenário conta a situação antes da leitura: "R$ -3,00" no monitor, "SEM CÓDIGO" no visor, bolo com vela na mesa. |
+| Luz pelo horário da cena | Manhã, dia, fim de tarde e noite mudam o céu nas janelas e o tom do ambiente. |
+| Vinheta tensa quando alguém está bravo ou assustado | O clima aparece antes de ler. |
+| Figurantes simplificados com traço suave | Plano médio sem competir com os personagens principais (perspectiva atmosférica). |
+| Interface integrada: faixa única de status, balão sobreposto à cena, escolhas num só painel | Menos "caixas"; no desktop a decisão flutua sobre o cenário. |
+
+
 ## v3 — cenas ilustradas e layout de desktop
 
 | Decisão | Motivo |

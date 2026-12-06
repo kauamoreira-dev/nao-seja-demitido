@@ -12,7 +12,7 @@ Escolha um emprego e tente sobreviver ao primeiro expediente:
 
 Cada profissão tem 10 decisões com 3 alternativas, um intervalo no meio, consequências que voltam mais tarde e 4 finais: **Promovido**, **Sobreviveu**, **Demitido** ou **Esgotado**. A tela de escolha guarda o seu melhor resultado em cada profissão, para dar vontade de tentar a próxima.
 
-Cada situação é uma pequena cena ilustrada: você (o protagonista da profissão), quem fala com você e, às vezes, alguém observando ao fundo, com expressões e poses que reagem ao que acontece. No celular a cena fica no topo e as escolhas embaixo; no computador, a cena grande fica à esquerda e a decisão à direita.
+Cada situação é uma cena ilustrada em camadas, com cenário, figurantes e objetos que contam a história (o monitor com o erro, o bolo na mesa, o visor do caixa), luz conforme o horário, e você (o protagonista da profissão) junto de quem fala com você. No celular a cena fica no topo e as escolhas embaixo; no computador, a cena grande fica à esquerda e a decisão à direita.
 
 Sem cadastro, sem anúncios, sem coleta de dados. O progresso fica salvo no aparelho.
 
@@ -53,7 +53,7 @@ Todo o texto está em `src/content/`:
 - `characters.ts`: personagens
 - `endings.ts`: título, carimbo e critério dos 4 finais
 
-Para criar uma profissão nova: um arquivo de cenas + um pacote em `professions/index.ts` + o visual dos personagens em `src/art/Portrait.tsx` (o gerador `SPECS` monta um personagem a partir de cabelo, roupa e acessórios). Em cada situação, `pose` e `cameo` são opcionais. Para revisar todos os personagens, abra `promo/sheet.html` com o servidor de desenvolvimento rodando.
+Para criar uma profissão nova: um arquivo de cenas + um pacote em `professions/index.ts` + o visual dos personagens em `src/art/Portrait.tsx` (o gerador `SPECS` monta um personagem a partir de cabelo, roupa e acessórios). Em cada situação, `pose`, `cameo`, `place`, `props` e `screen` são opcionais. Os cenários ficam em `src/art/scenery/`. Para revisar todos os personagens, abra `promo/sheet.html` com o servidor de desenvolvimento rodando.
 
 Cada alternativa declara `effects` (mudança nos indicadores), `setFlags` (memória), `variants` (ajustes quando uma condição é verdadeira) e `delayed` (consequências em situações futuras). As regras numéricas ficam em `src/engine/rules.ts`. Depois de editar, rode `npm test` e `npm run balance`.
 
