@@ -14,6 +14,7 @@ const programador: ProfessionPack = {
   badgeRole: 'Dev novato(a)',
   promotedRole: 'Analista de Requisitos',
   setting: 'escritorio',
+  heroId: 'heroi-programador',
   bossId: 'roberto',
   cast: ['roberto', 'marcelo', 'julia'],
   briefing:
@@ -61,6 +62,7 @@ const garcom: ProfessionPack = {
   badgeRole: 'Garçom/garçonete',
   promotedRole: 'Chefe de salão',
   setting: 'restaurante',
+  heroId: 'heroi-garcom',
   bossId: 'lurdes',
   cast: ['lurdes', 'arnaldo', 'tiao'],
   briefing:
@@ -108,6 +110,7 @@ const caixa: ProfessionPack = {
   badgeRole: 'Operador(a) de caixa',
   promotedRole: 'Fiscal de caixa',
   setting: 'mercado',
+  heroId: 'heroi-caixa',
   bossId: 'wesley',
   cast: ['wesley', 'neide', 'bia'],
   briefing:

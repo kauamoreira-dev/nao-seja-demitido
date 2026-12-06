@@ -1,4 +1,4 @@
-import type { CharacterId, Expression } from '../engine/types'
+import type { CharacterId, Expression, Pose } from '../engine/types'
 
 // Retratos originais em SVG. Traço grosso em tinta preta, cores chapadas e um "deslocamento"
 // amarelo atrás de cada personagem, como uma impressão em risografia fora de registro.
@@ -37,6 +37,20 @@ function Brows({ expression }: { expression: Expression }) {
           <path d="M130 70 q-9 -9 -18 -2" />
         </g>
       )
+    case 'cansado':
+      return (
+        <g {...common}>
+          <path d="M71 83 q9 1 18 3" />
+          <path d="M129 83 q-9 1 -18 3" />
+        </g>
+      )
+    case 'confiante':
+      return (
+        <g {...common}>
+          <path d="M71 80 q9 -3 18 1" />
+          <path d="M129 72 q-9 -7 -18 -1" />
+        </g>
+      )
     default:
       return (
         <g {...common}>
@@ -66,10 +80,22 @@ function Eyes({ expression }: { expression: Expression }) {
       </g>
     )
   }
+  if (expression === 'cansado') {
+    return (
+      <g stroke={INK} strokeLinecap="round" fill="none">
+        <path d="M73 93 h14 M113 93 h14" strokeWidth={4.5} />
+        <path d="M75 95 q5 4 10 0 M115 95 q5 4 10 0" strokeWidth={3} />
+      </g>
+    )
+  }
+  const ry = expression === 'bravo' ? 3.6 : expression === 'confiante' ? 4.4 : 5.6
   return (
-    <g className="portrait-eyes" fill={INK}>
-      <ellipse cx="80" cy="93" rx="4.2" ry={expression === 'bravo' ? 3.6 : 5.6} />
-      <ellipse cx="120" cy="93" rx="4.2" ry={expression === 'bravo' ? 3.6 : 5.6} />
+    <g className="portrait-eyes">
+      <ellipse cx="80" cy="93" rx="4.4" ry={ry} fill={INK} />
+      <ellipse cx="120" cy="93" rx="4.4" ry={ry} fill={INK} />
+      {/* brilho nos olhos: deixa o olhar mais vivo e simpático */}
+      <circle cx="81.6" cy="90.6" r="1.6" fill="#fff" />
+      <circle cx="121.6" cy="90.6" r="1.6" fill="#fff" />
     </g>
   )
 }
@@ -97,6 +123,10 @@ function Mouth({ expression, alwaysSmile }: FaceProps) {
       return <path d="M85 124 q5 -6 10 0 t10 0 t10 0" fill="none" stroke={INK} strokeWidth={SW} strokeLinecap="round" />
     case 'chocado':
       return <ellipse cx="100" cy="123" rx="8" ry="11" fill="#7A1F1A" stroke={INK} strokeWidth={SW} />
+    case 'cansado':
+      return <path d="M89 124 q11 -5 22 0" fill="none" stroke={INK} strokeWidth={SW} strokeLinecap="round" />
+    case 'confiante':
+      return <path d="M86 117 q15 11 29 -3" fill="none" stroke={INK} strokeWidth={SW} strokeLinecap="round" />
     default:
       return <path d="M88 121 q12 4 24 0" fill="none" stroke={INK} strokeWidth={SW} strokeLinecap="round" />
   }
@@ -135,6 +165,28 @@ function Extras({ expression }: { expression: Expression }) {
         <ellipse cx="68" cy="106" rx="8" ry="5" />
         <ellipse cx="132" cy="106" rx="8" ry="5" />
       </g>
+    )
+  }
+  if (expression === 'cansado') {
+    return (
+      <g>
+        <path d="M73 102 q7 4 14 0 M113 102 q7 4 14 0" stroke="#8A6F5C" strokeWidth={2.5} fill="none" strokeLinecap="round" />
+        <text x="150" y="62" fontFamily="'Bricolage Grotesque Variable', sans-serif" fontWeight={800} fontSize={18} fill={INK} className="portrait-zz">
+          z
+        </text>
+      </g>
+    )
+  }
+  if (expression === 'confiante') {
+    return (
+      <path
+        className="portrait-sparkle"
+        d="M156 56 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 l10 -4 z"
+        fill="#FACC15"
+        stroke={INK}
+        strokeWidth={2.5}
+        strokeLinejoin="round"
+      />
     )
   }
   return null
@@ -310,11 +362,11 @@ function Patricia({ e }: { e: Expression }) {
 
 interface Spec {
   skin: string
-  hair: 'coque' | 'penteado' | 'topete' | 'cacheado' | 'rabo' | 'nenhum'
+  hair: 'coque' | 'penteado' | 'topete' | 'cacheado' | 'rabo' | 'curto' | 'nenhum'
   hairColor: string
-  outfit: 'avental' | 'polo' | 'dolma' | 'colete' | 'florida' | 'uniforme'
+  outfit: 'avental' | 'polo' | 'dolma' | 'colete' | 'florida' | 'uniforme' | 'moletom' | 'garcom'
   outfitColor: string
-  extras?: ('chef' | 'oculos' | 'bigode' | 'barba' | 'brincos' | 'headset' | 'lapis' | 'cracha' | 'bandana')[]
+  extras?: ('chef' | 'oculos' | 'bigode' | 'barba' | 'brincos' | 'headset' | 'lapis' | 'cracha' | 'bandana' | 'fone')[]
 }
 
 const SPECS: Record<string, Spec> = {
@@ -324,6 +376,10 @@ const SPECS: Record<string, Spec> = {
   wesley: { skin: '#C98E64', hair: 'topete', hairColor: '#241812', outfit: 'colete', outfitColor: '#FF6257', extras: ['headset', 'cracha'] },
   neide: { skin: '#F3D2B5', hair: 'cacheado', hairColor: '#C9C3D6', outfit: 'florida', outfitColor: '#FACC15', extras: ['oculos', 'brincos'] },
   bia: { skin: '#9A6544', hair: 'rabo', hairColor: '#2A1A12', outfit: 'uniforme', outfitColor: '#FACC15', extras: ['bandana', 'lapis'] },
+  // Protagonistas: o mesmo rosto do crachá, com a roupa de cada profissão.
+  'heroi-programador': { skin: '#D9A27C', hair: 'curto', hairColor: '#3A2A20', outfit: 'moletom', outfitColor: '#FF6257', extras: ['fone'] },
+  'heroi-garcom': { skin: '#D9A27C', hair: 'curto', hairColor: '#3A2A20', outfit: 'garcom', outfitColor: '#171717' },
+  'heroi-caixa': { skin: '#D9A27C', hair: 'curto', hairColor: '#3A2A20', outfit: 'uniforme', outfitColor: '#3D6FB6', extras: ['cracha'] },
 }
 
 const HEAD = 'M54 98 C54 52 146 52 146 98 C146 140 126 154 100 154 C74 154 54 140 54 98 Z'
@@ -363,6 +419,8 @@ function HairFront({ s }: { s: Spec }) {
       )
     case 'rabo':
       return <path d="M56 92 C52 60 80 50 102 50 C126 50 148 62 144 92 C132 72 116 66 100 66 C84 66 66 74 56 92 Z" {...common} />
+    case 'curto':
+      return <path d="M56 90 C50 52 150 46 144 88 C134 70 116 62 98 66 C84 68 70 74 56 90 Z" {...common} />
     default:
       return null
   }
@@ -428,6 +486,23 @@ function Outfit({ s }: { s: Spec }) {
           <rect x="116" y="174" width="26" height="12" rx="2" fill="#fff" stroke={INK} strokeWidth={2} />
         </g>
       )
+    case 'moletom':
+      return (
+        <g>
+          {base}
+          <path d="M70 158 q30 22 60 0" fill="none" stroke={INK} strokeWidth={3.5} />
+          <path d="M92 166 v20 M108 166 v20" stroke="#fff" strokeWidth={3} strokeLinecap="round" />
+          <path d="M80 200 v-8 q20 -6 40 0 v8" fill="none" stroke={INK} strokeWidth={2.5} />
+        </g>
+      )
+    case 'garcom':
+      return (
+        <g>
+          <path d={BODY} fill="#fff" stroke={INK} strokeWidth={SW} />
+          <path d="M30 200 C34 168 62 154 86 154 L96 200 Z M170 200 C166 168 138 154 114 154 L104 200 Z" fill={s.outfitColor} stroke={INK} strokeWidth={SW} strokeLinejoin="round" />
+          <path d="M86 158 l14 7 l14 -7 v14 l-14 -7 l-14 7 z" fill="#FF6257" stroke={INK} strokeWidth={2.5} strokeLinejoin="round" />
+        </g>
+      )
   }
 }
 
@@ -486,6 +561,13 @@ function GenericBody({ s, e }: { s: Spec; e: Expression }) {
           <path d="M174 72 l8 3.5 l-8 3.5 z" fill="#F1C7A1" stroke={INK} strokeWidth={2} />
         </g>
       )}
+      {x.has('fone') && (
+        <g>
+          <path d="M60 156 q40 24 80 0" fill="none" stroke={INK} strokeWidth={6} strokeLinecap="round" />
+          <rect x="48" y="144" width="16" height="22" rx="7" fill="#3D6FB6" stroke={INK} strokeWidth={3} />
+          <rect x="136" y="144" width="16" height="22" rx="7" fill="#3D6FB6" stroke={INK} strokeWidth={3} />
+        </g>
+      )}
       {x.has('headset') && (
         <g fill="none" stroke={INK} strokeWidth={4} strokeLinecap="round">
           <path d="M52 96 C50 54 150 54 148 96" />
@@ -496,6 +578,107 @@ function GenericBody({ s, e }: { s: Spec; e: Expression }) {
       )}
     </g>
   )
+}
+
+// ---------------------------------------------------------------------------
+// Poses: braços desenhados por cima de qualquer personagem. Uma peça, muitas cenas.
+// ---------------------------------------------------------------------------
+
+const ARM_STYLE: Record<string, { skin: string; sleeve: string }> = {
+  roberto: { skin: '#F1C7A1', sleeve: '#FFFFFF' },
+  marcelo: { skin: '#E0A47A', sleeve: '#FACC15' },
+  julia: { skin: '#8A5A3C', sleeve: '#FACC15' },
+  patricia: { skin: '#F3D2B5', sleeve: '#3A3A3A' },
+}
+
+function armStyle(who: string) {
+  if (ARM_STYLE[who]) return ARM_STYLE[who]
+  const sp = SPECS[who]
+  if (!sp) return { skin: '#D9A27C', sleeve: '#FFFFFF' }
+  const sleeve = sp.outfit === 'avental' ? '#3A3A3A' : sp.outfit === 'colete' || sp.outfit === 'garcom' ? '#FFFFFF' : sp.outfitColor
+  return { skin: sp.skin, sleeve }
+}
+
+function Arms({ pose, who }: { pose: Pose; who: string }) {
+  const { skin, sleeve } = armStyle(who)
+  const arm = (d: string) => (
+    <g fill="none" strokeLinecap="round">
+      <path d={d} stroke={INK} strokeWidth={23} />
+      <path d={d} stroke={sleeve} strokeWidth={15} />
+    </g>
+  )
+  const hand = (cx: number, cy: number, r = 9.5) => <circle cx={cx} cy={cy} r={r} fill={skin} stroke={INK} strokeWidth={3.5} />
+  const finger = (d: string) => (
+    <g fill="none" strokeLinecap="round">
+      <path d={d} stroke={INK} strokeWidth={10} />
+      <path d={d} stroke={skin} strokeWidth={4.5} />
+    </g>
+  )
+  switch (pose) {
+    case 'bracos-cruzados':
+      return (
+        <g className="pose pose--cruzados">
+          {arm('M46 198 Q74 170 130 178')}
+          {arm('M154 198 Q126 172 70 182')}
+          {hand(130, 178)}
+          {hand(70, 182)}
+        </g>
+      )
+    case 'apontando':
+      return (
+        <g className="pose pose--apontando">
+          {arm('M156 198 Q178 164 178 132')}
+          {finger('M178 124 L184 104')}
+          {hand(178, 128)}
+        </g>
+      )
+    case 'maos-na-cabeca':
+      return (
+        <g className="pose pose--cabeca">
+          {arm('M38 200 Q20 152 40 112')}
+          {arm('M162 200 Q180 152 160 112')}
+          {hand(42, 106, 12)}
+          {hand(158, 106, 12)}
+        </g>
+      )
+    case 'polegar':
+      return (
+        <g className="pose pose--polegar">
+          {arm('M158 200 Q170 178 152 162')}
+          {finger('M150 152 L150 136')}
+          {hand(150, 160, 11)}
+        </g>
+      )
+    case 'mao-no-queixo':
+      return (
+        <g className="pose pose--queixo">
+          {arm('M150 200 Q152 172 124 152')}
+          {hand(120, 148, 10.5)}
+        </g>
+      )
+    case 'acenando':
+      return (
+        <g className="pose pose--acenando">
+          {arm('M158 198 Q180 162 176 124')}
+          {hand(176, 116, 12)}
+          <path d="M190 104 l8 -6 M192 118 l10 0" stroke={INK} strokeWidth={3} strokeLinecap="round" />
+        </g>
+      )
+    case 'celular':
+      return (
+        <g className="pose pose--celular">
+          {arm('M44 200 Q62 182 88 180')}
+          {arm('M156 200 Q138 182 112 180')}
+          <rect x="84" y="152" width="32" height="44" rx="6" fill={INK} />
+          <rect x="88" y="157" width="24" height="32" rx="3" fill="#9CC3E6" />
+          <path d="M92 165 h14 M92 171 h10" stroke="#fff" strokeWidth={2.5} strokeLinecap="round" />
+          {hand(88, 182)}
+          {hand(112, 182)}
+        </g>
+      )
+    default:
+      return null
+  }
 }
 
 const LABELS: Record<CharacterId, string> = {
@@ -509,6 +692,9 @@ const LABELS: Record<CharacterId, string> = {
   wesley: 'Wesley, o supervisor',
   neide: 'Dona Neide, a cliente',
   bia: 'Bia, a caixa veterana',
+  'heroi-programador': 'Você, programador',
+  'heroi-garcom': 'Você, garçom',
+  'heroi-caixa': 'Você, operador de caixa',
 }
 
 const EXPRESSION_LABEL: Record<Expression, string> = {
@@ -516,7 +702,9 @@ const EXPRESSION_LABEL: Record<Expression, string> = {
   feliz: 'parece satisfeito',
   bravo: 'parece irritado',
   preocupado: 'parece preocupado',
-  chocado: 'parece chocado',
+  chocado: 'parece assustado',
+  cansado: 'parece cansado',
+  confiante: 'parece confiante',
 }
 
 export function Portrait({
@@ -525,9 +713,11 @@ export function Portrait({
   size = 160,
   className,
   decorative = false,
+  pose = 'nenhuma',
 }: {
   who: CharacterId
   expression?: Expression
+  pose?: Pose
   size?: number
   className?: string
   decorative?: boolean
@@ -546,6 +736,7 @@ export function Portrait({
       data-expression={expression}
     >
       {Custom ? <Custom e={expression} /> : spec ? <GenericBody s={spec} e={expression} /> : null}
+      {pose !== 'nenhuma' && <Arms pose={pose} who={who} />}
     </svg>
   )
 }

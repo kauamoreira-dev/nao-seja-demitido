@@ -21,6 +21,8 @@ test.describe('cada profissão do começo ao fim', () => {
           await expect(page.getByRole('heading', { name: pack.breakName })).toBeVisible()
           await page.getByRole('button', { name: 'Voltar ao trabalho' }).click()
         }
+        // Todas as cenas mostram o protagonista ilustrado.
+        await expect(page.locator('.scene-art .fig--hero')).toBeVisible()
         await page.locator(`.choice[data-choice="${id}"]`).click()
         await expect(page.locator('.outcome-text')).toBeVisible()
         await page.locator('.outcome .btn--primary').click()

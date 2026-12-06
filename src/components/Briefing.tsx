@@ -47,11 +47,18 @@ export function Briefing({
       </header>
 
       <ul className="cast-row" aria-label="Quem você vai encontrar">
-        {pack.cast.map((id, i) => {
+        {[pack.heroId, ...pack.cast].map((id, i) => {
           const c = CHARACTERS[id]
+          const hero = id === pack.heroId
           return (
-            <motion.li key={id} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + i * 0.1 }}>
-              <Portrait who={id} expression={i === 0 ? 'bravo' : 'feliz'} size={88} />
+            <motion.li
+              key={id}
+              className={hero ? 'cast-hero' : undefined}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 + i * 0.1 }}
+            >
+              <Portrait who={id} expression={hero ? 'confiante' : i === 1 ? 'bravo' : 'feliz'} pose={hero ? 'polegar' : 'nenhuma'} size={88} />
               <p className="cast-name">{c.name}</p>
               <p className="cast-role">{c.role}</p>
               <p className="cast-quote">“{c.catchphrase}”</p>

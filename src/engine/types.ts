@@ -11,7 +11,18 @@ export type CharacterId = string
 
 export type ProfessionId = 'programador' | 'garcom' | 'caixa'
 
-export type Expression = 'neutro' | 'feliz' | 'bravo' | 'preocupado' | 'chocado'
+/** 'chocado' aparece para o jogador como "assustado". */
+export type Expression = 'neutro' | 'feliz' | 'bravo' | 'preocupado' | 'chocado' | 'cansado' | 'confiante'
+
+/** Poses: camada de braços desenhada por cima de qualquer personagem. */
+export type Pose = 'nenhuma' | 'bracos-cruzados' | 'apontando' | 'maos-na-cabeca' | 'polegar' | 'mao-no-queixo' | 'acenando' | 'celular'
+
+/** Personagem extra ao fundo da cena (ex.: a colega observando). */
+export interface Cameo {
+  who: CharacterId
+  expression?: Expression
+  pose?: Pose
+}
 
 /** Forma de apresentação da situação na tela. */
 export type SceneFormat = 'presencial' | 'chat' | 'email' | 'reuniao' | 'notificacao' | 'rh'
@@ -84,6 +95,10 @@ export interface Concept {
 
 export interface Scene {
   id: number
+  /** Pose do personagem que fala (padrão: derivada da expressão). */
+  pose?: Pose
+  /** Coadjuvante visível ao fundo, quando fizer sentido. */
+  cameo?: Cameo
   part: Part
   title: string
   format: SceneFormat
@@ -122,6 +137,8 @@ export interface ProfessionPack {
   badgeRole: string
   promotedRole: string
   setting: Setting
+  /** Protagonista: o jogador, desenhado em todas as cenas. */
+  heroId: CharacterId
   bossId: CharacterId
   cast: CharacterId[]
   briefing: string

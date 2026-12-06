@@ -44,6 +44,9 @@ export function ProfessionSelect({
             <motion.li key={p.id} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 * i, type: 'spring', stiffness: 200, damping: 20 }}>
               <button type="button" className={`job job--${p.id}`} onClick={() => onPick(p.id)} data-profession={p.id}>
                 <span className="job-portrait" aria-hidden>
+                  <span className="job-hero">
+                    <Portrait who={p.heroId} expression="confiante" pose="polegar" size={96} decorative />
+                  </span>
                   <Portrait who={p.bossId} expression="bravo" size={96} decorative />
                 </span>
                 <span className="job-text">

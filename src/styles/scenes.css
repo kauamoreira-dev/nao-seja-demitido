@@ -1,0 +1,584 @@
+/* ==========================================================================
+   v3 — cenas ilustradas (protagonista + personagem + coadjuvante + balão)
+   e layouts de tablet e desktop.
+   ========================================================================== */
+
+.stage {
+  display: grid;
+  gap: 12px;
+}
+.scene-art {
+  position: relative;
+  margin: 0;
+  width: 100%;
+  aspect-ratio: 16 / 11;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--kraft);
+  box-shadow: var(--shadow);
+  isolation: isolate;
+}
+.scene-art .office-wall {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+}
+.stage-clock {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  margin-left: -22px;
+  z-index: 1;
+}
+.stage-clock svg {
+  width: 44px;
+  height: 44px;
+}
+.fig svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.fig-body {
+  transform-origin: 50% 100%;
+}
+.fig-enter {
+  position: absolute;
+  bottom: 7%;
+  z-index: 3;
+}
+.fig-enter--hero {
+  left: 1%;
+  width: 41%;
+}
+.fig-enter--speaker {
+  right: 0;
+  width: 47%;
+}
+.fig--cameo {
+  position: absolute;
+  left: 33%;
+  bottom: 22%;
+  width: 30%;
+  z-index: 2;
+  filter: saturate(0.85) brightness(0.97);
+}
+.scene-edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 11%;
+  z-index: 4;
+}
+.scene-edge .desk-edge {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Cena remota: protagonista no centro, lendo o celular, e o aviso de quem mandou. */
+.scene-art.is-remote .fig-enter--hero {
+  left: 50%;
+  margin-left: -26%;
+  width: 48%;
+}
+.scene-art.is-remote .fig--cameo {
+  left: 2%;
+}
+.ping {
+  position: absolute;
+  top: 14%;
+  right: 7%;
+  z-index: 5;
+  width: 21%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  background: var(--yellow);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.ping svg {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+.ping::after {
+  content: '';
+  position: absolute;
+  left: -9px;
+  bottom: 6px;
+  width: 16px;
+  height: 16px;
+  background: var(--yellow);
+  border-left: 3px solid var(--ink);
+  border-bottom: 3px solid var(--ink);
+  transform: rotate(20deg) skewX(10deg);
+}
+.ping-dot {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--coral);
+  border: 3px solid var(--ink);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+/* Balão de fala: rabinho apontando para quem fala. */
+.bubble {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px 16px;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  font-size: 1.08rem;
+}
+.bubble::before {
+  content: '';
+  position: absolute;
+  top: -13px;
+  right: 22%;
+  width: 22px;
+  height: 22px;
+  background: var(--paper);
+  border-left: 3px solid var(--ink);
+  border-top: 3px solid var(--ink);
+  transform: rotate(45deg);
+}
+.bubble p:not(.speaker) {
+  font-weight: 700;
+}
+.speaker {
+  font-family: var(--display);
+  font-size: 1.05rem;
+}
+.speaker span {
+  font-family: var(--body);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.bubble-where {
+  font-weight: 400;
+}
+/* Cartão de profissão: no celular só o chefe; no desktop, você e o chefe. */
+.job-hero,
+.title-heroes,
+.cast-row .cast-hero {
+  display: none;
+}
+.lockscreen {
+  padding: 12px;
+  border-radius: 20px;
+  text-align: left;
+}
+
+/* Poses e expressões: pequenos movimentos com propósito. */
+.pose--acenando {
+  animation: wave 1.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 30% 100%;
+}
+@keyframes wave {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+  70% {
+    transform: rotate(-8deg);
+  }
+  85% {
+    transform: rotate(6deg);
+  }
+}
+.portrait-sparkle {
+  animation: pulse 1.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.portrait-zz {
+  animation: zz 2s ease-in-out infinite;
+}
+
+/* Celular estreito: o selo da profissão vira só ícone; o nome aparece acima do título. */
+.scene-job {
+  display: none;
+}
+@media (max-width: 439px) {
+  .job-chip-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .scene-job {
+    display: inline;
+  }
+}
+
+/* ---------- Tablet ---------- */
+
+@media (min-width: 700px) and (max-width: 1023px) {
+  .app {
+    max-width: 760px;
+  }
+  .scene-art {
+    aspect-ratio: 16 / 9;
+  }
+  .fig-enter--hero {
+    width: 36%;
+    left: 4%;
+  }
+  .fig-enter--speaker {
+    width: 40%;
+    right: 3%;
+  }
+  .fig--cameo {
+    width: 26%;
+    left: 37%;
+  }
+  .scene-art.is-remote .fig-enter--hero {
+    width: 40%;
+    margin-left: -20%;
+  }
+}
+
+/* ---------- Desktop: cena grande à esquerda, decisão à direita ---------- */
+
+@media (min-width: 1024px) {
+  body {
+    font-size: 18px;
+  }
+  .app {
+    max-width: 1240px;
+    margin: 24px auto;
+    min-height: calc(100dvh - 48px);
+  }
+  .topbar {
+    padding: 10px 24px;
+  }
+  .hud {
+    top: 60px;
+    padding: 10px 24px 12px;
+    gap: 20px;
+  }
+  .hud-label {
+    font-size: 0.85rem;
+  }
+  .hud-value {
+    font-size: 1.2rem;
+  }
+  .hud-bar {
+    height: 12px;
+  }
+  .game-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(380px, 1fr);
+    grid-template-areas:
+      'stage head'
+      'stage arrivals'
+      'stage decision';
+    grid-template-rows: auto auto 1fr;
+    column-gap: 36px;
+    row-gap: 14px;
+    align-items: start;
+    padding: 24px 32px 40px;
+  }
+  .scene-head {
+    grid-area: head;
+  }
+  .arrivals {
+    grid-area: arrivals;
+    display: grid;
+    gap: 10px;
+  }
+  .arrivals:empty {
+    display: none;
+  }
+  .stage {
+    grid-area: stage;
+    position: sticky;
+    top: 140px;
+  }
+  .decision {
+    grid-area: decision;
+  }
+  .scene-art {
+    aspect-ratio: 16 / 10;
+    border-radius: 22px;
+    box-shadow: var(--shadow-lg);
+  }
+  .fig-enter--hero {
+    left: 4%;
+    width: 36%;
+  }
+  .fig-enter--speaker {
+    right: 3%;
+    width: 41%;
+  }
+  .fig--cameo {
+    left: 36%;
+    width: 27%;
+  }
+  .scene-art.is-remote .fig-enter--hero {
+    width: 40%;
+    margin-left: -24%;
+  }
+  .stage-clock {
+    margin-left: -28px;
+  }
+  .stage-clock svg {
+    width: 56px;
+    height: 56px;
+  }
+  .bubble {
+    font-size: 1.15rem;
+    padding: 16px 20px 18px;
+  }
+  .scene-title {
+    font-size: 2.4rem;
+  }
+  .choice {
+    min-height: 72px;
+    font-size: 1.08rem;
+  }
+  /* Realce sem deslocar o botão: mover o alvo do ponteiro causa tremedeira no hover. */
+  .choice:not(:disabled):hover {
+    background: #fff7cc;
+    box-shadow: 6px 6px 0 var(--ink);
+  }
+
+  /* Tela inicial: ilustração grande à esquerda, chamada à direita. */
+  .title-screen {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    grid-template-rows: auto auto auto auto;
+    align-content: center;
+    row-gap: 8px;
+    column-gap: 56px;
+    align-items: center;
+    padding: 40px 48px;
+    min-height: calc(100dvh - 48px);
+  }
+  .title-hero {
+    grid-column: 1;
+    grid-row: 1 / span 4;
+    align-self: stretch;
+    height: auto;
+    min-height: 660px;
+    margin: 0;
+    border: 3px solid var(--ink);
+    border-radius: 22px;
+  }
+  .title-badge {
+    margin-left: -100px;
+  }
+  .title-badge {
+    margin-left: -80px;
+  }
+  .title-badge svg {
+    width: 160px;
+    height: auto;
+  }
+  .title-cast {
+    height: 230px;
+  }
+  .title-heroes {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 37%;
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+  }
+  .title-heroes .portrait {
+    width: 150px;
+    height: 150px;
+    filter: drop-shadow(0 6px 0 rgba(23, 23, 23, 0.12));
+  }
+  .title-cast .portrait {
+    width: 200px;
+    height: 200px;
+  }
+  .cast-marcelo {
+    right: 150px;
+  }
+  .title-copy,
+  .title-actions,
+  .howto,
+  .title-foot {
+    grid-column: 2;
+  }
+  .title-copy {
+    align-self: auto;
+  }
+  .title-actions {
+    margin-top: 12px;
+  }
+  .title-foot {
+    text-align: left;
+  }
+  .title-sound {
+    top: 24px;
+    right: 24px;
+  }
+
+  /* Escolha de profissão: três cartões lado a lado. */
+  .select {
+    padding: 40px 48px;
+    min-height: calc(100dvh - 48px);
+    justify-content: center;
+  }
+  .select-head {
+    text-align: center;
+  }
+  .select-back {
+    margin-top: 24px;
+  }
+  .jobs {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    margin-top: 12px;
+  }
+  .job {
+    grid-template-columns: 1fr;
+    grid-template-rows: 220px auto;
+    align-items: start;
+    padding: 0;
+    height: 100%;
+  }
+  .job-portrait {
+    border-right: 0;
+    border-bottom: 3px solid var(--ink);
+    height: 100%;
+  }
+  .job-portrait {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 0;
+  }
+  .job-portrait svg {
+    width: 170px;
+    height: 170px;
+  }
+  .job-hero {
+    display: block;
+    margin-right: -26px;
+  }
+  .job-hero svg {
+    width: 150px;
+    height: 150px;
+  }
+  .job-text {
+    padding: 16px 18px 20px;
+  }
+  .job:has(.job-best) .job-name {
+    padding-right: 0;
+  }
+
+  /* Apresentação: elenco à esquerda, crachá e regras à direita. */
+  .briefing {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    grid-template-areas:
+      'head badge'
+      'cast rules'
+      'cast actions';
+    column-gap: 48px;
+    row-gap: 24px;
+    align-content: start;
+    padding: 40px 48px;
+    min-height: calc(100dvh - 48px);
+  }
+  .briefing-head {
+    grid-area: head;
+  }
+  .cast-row {
+    grid-area: cast;
+    align-self: start;
+  }
+  .cast-row {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .cast-row .cast-hero {
+    display: grid;
+  }
+  .cast-row .portrait {
+    width: 124px;
+    height: 124px;
+  }
+  .badge-row {
+    grid-area: badge;
+    align-self: end;
+  }
+  .briefing .rules-stats {
+    grid-area: rules;
+  }
+  .briefing .intro-actions {
+    grid-area: actions;
+    margin-top: 8px;
+  }
+
+  /* Intervalo e revelação: centralizados, sem esticar demais. */
+  .dayend {
+    min-height: calc(100dvh - 48px);
+  }
+  .punchcard {
+    max-width: 680px;
+    margin: 24px auto;
+  }
+  .reveal {
+    min-height: calc(100dvh - 48px);
+    justify-content: center;
+  }
+
+  /* Resultado: duas colunas. */
+  .results {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+  .results-hero,
+  .results-next,
+  .results-end {
+    grid-column: 1 / -1;
+  }
+  .results-hero {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 40px;
+    align-items: center;
+    padding: 32px 40px;
+  }
+  .results-art {
+    grid-row: 1 / span 4;
+    margin: 0;
+    border: 3px solid var(--ink);
+    border-radius: 18px;
+    overflow: hidden;
+  }
+  .results-next {
+    grid-template-columns: repeat(2, minmax(0, 320px));
+    justify-content: center;
+  }
+  .results-block {
+    padding: 28px 40px;
+  }
+  .results-block.share {
+    border-right: 3px solid var(--ink);
+  }
+}

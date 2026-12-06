@@ -50,6 +50,11 @@ export function TitleScreen({
         >
           <Badge name={playerName || 'Você?'} width={150} lanyard="#FF6257" company="PRIMEIRO DIA" />
         </motion.div>
+        <div className="title-heroes" aria-hidden>
+          <Portrait who="heroi-programador" expression="feliz" pose="acenando" size={150} decorative />
+          <Portrait who="heroi-garcom" expression="confiante" pose="polegar" size={150} decorative />
+          <Portrait who="heroi-caixa" expression="feliz" pose="acenando" size={150} decorative />
+        </div>
         <div className="title-cast" aria-hidden>
           <Portrait who="roberto" expression="bravo" size={118} decorative className="cast-roberto" />
           <Portrait who="lurdes" expression="bravo" size={96} decorative className="cast-marcelo" />

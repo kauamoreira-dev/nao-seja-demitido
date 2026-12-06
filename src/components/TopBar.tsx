@@ -24,9 +24,9 @@ export function TopBar({
   return (
     <header className="topbar">
       <div className="topbar-job">
-        <span className="job-chip">
+        <span className="job-chip" title={professionName}>
           <ProfessionIcon id={professionId} size={18} />
-          {professionName}
+          <span className="job-chip-name">{professionName}</span>
         </span>
         <ol className="progress-dots" aria-label={`Decisão ${sceneIndex + 1} de ${total}`}>
           {Array.from({ length: total }, (_, i) => {

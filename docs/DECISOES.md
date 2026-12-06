@@ -1,5 +1,19 @@
 # Decisões técnicas e de design
 
+## v3 — cenas ilustradas e layout de desktop
+
+| Decisão | Motivo |
+|---|---|
+| Composição por cena (`SceneStage`): cenário + protagonista + quem fala + coadjuvante opcional + balão | Cada situação vira uma pequena cena sem desenhar nada novo por situação. |
+| Protagonista por profissão (`heroId`), com o mesmo rosto do crachá | O jogador se vê em todas as cenas; nas remotas aparece lendo o celular. |
+| Expressões cansado e confiante (total de 7) e brilho nos olhos | Mais variação emocional e personagens mais simpáticos. |
+| Poses como camada de braços (`Arms` + `POSE_FOR`) | Uma peça serve a todos os 12 personagens; a pose sai da expressão e a cena pode sobrescrever. |
+| Reação automática do protagonista | Reage à fala antes da escolha e ao resultado depois; cansado quando a energia está baixa. Zero autoria extra por cena. |
+| Desktop ≥ 1024 px em duas colunas (cena fixa à esquerda, decisão à direita) | Aproveita a largura sem virar formulário; a cena fica sempre visível enquanto se lê as opções. |
+| Hover das alternativas sem deslocamento | O deslocamento tirava o botão de baixo do ponteiro e causava tremedeira (achado pelo Playwright). |
+| Selo da profissão só com ícone abaixo de 440 px | O nome longo ("Operador de caixa") empurrava o progresso sobre os botões; o nome aparece acima do título. |
+
+
 ## v2 — múltiplas profissões
 
 | Decisão | Motivo |

@@ -9,6 +9,11 @@ export interface Character {
 }
 
 export const CHARACTERS: Record<CharacterId, Character> = {
+  // Protagonistas: você, em cada profissão.
+  'heroi-programador': { id: 'heroi-programador', name: 'Você', role: 'Programador(a)', catchphrase: 'Primeiro dia. Bora.', bio: 'Recém-contratado(a).' },
+  'heroi-garcom': { id: 'heroi-garcom', name: 'Você', role: 'Garçom/garçonete', catchphrase: 'Primeiro dia. Bora.', bio: 'Recém-contratado(a).' },
+  'heroi-caixa': { id: 'heroi-caixa', name: 'Você', role: 'Operador(a) de caixa', catchphrase: 'Primeiro dia. Bora.', bio: 'Recém-contratado(a).' },
+
   // Programador — Sinergia Digital S.A.
   roberto: {
     id: 'roberto',
@@ -43,7 +48,7 @@ export const CHARACTERS: Record<CharacterId, Character> = {
   lurdes: {
     id: 'lurdes',
     name: 'Dona Lurdes',
-    role: 'Dona do restaurante',
+    role: 'Gerente e dona',
     catchphrase: 'Mesa parada é dinheiro parado!',
     bio: 'Abriu a cantina em 1994 com uma panela e um sonho. A panela ainda está lá. A paciência, nem tanto.',
   },

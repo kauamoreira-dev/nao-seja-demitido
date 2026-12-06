@@ -46,6 +46,9 @@ export function newGame(professionId: ProfessionId = 'programador', playerName =
 
 export const partOf = (sceneIndex: number) => (Math.floor(sceneIndex / RULES.scenesPerPart) + 1) as Part
 
+/** Cenas em que o personagem não está presente (mensagem, e-mail, notificação, comunicado). */
+export const isRemote = (scene: Scene) => !['presencial', 'reuniao'].includes(scene.format)
+
 export const scenesOf = (state: Pick<GameState, 'professionId'>): Scene[] => getProfession(state.professionId).scenes
 
 /** Resolve a narrativa da cena para o estado atual (variações por escolhas anteriores). */

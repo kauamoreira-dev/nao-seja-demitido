@@ -5,14 +5,39 @@ import { Portrait } from '../art/Portrait'
 import { CHARACTERS } from '../content/characters'
 import { getProfession } from '../content/professions'
 import type { Action } from '../engine/engine'
-import { currentScene, resolveScene } from '../engine/engine'
+import { currentScene, isRemote, resolveScene } from '../engine/engine'
 import { RULES } from '../engine/rules'
-import type { Effects, GameState } from '../engine/types'
+import type { Effects, Expression, GameState } from '../engine/types'
 import { SceneStage } from './SceneStage'
 import { DeltaList, StatsHud } from './StatsHud'
 import { TopBar } from './TopBar'
 
 const total = (d: Effects) => Object.entries(d).reduce((a, [k, v]) => a + (k === 'energia' ? (v ?? 0) * 0.5 : (v ?? 0)), 0)
+
+/** Como o protagonista reage: à fala (antes de decidir) e ao resultado (depois). */
+function heroReaction(speaker: Expression, delta: Effects | null, energia: number): Expression {
+  const tired = energia < RULES.fatigueBelow
+  if (delta) {
+    const t = total(delta)
+    if (tired && t <= 0) return 'cansado'
+    if (t >= 8) return 'confiante'
+    if (t > 0) return 'feliz'
+    if (t <= -10) return 'chocado'
+    if (t < 0) return 'preocupado'
+    return 'neutro'
+  }
+  if (tired) return 'cansado'
+  const toSpeaker: Record<Expression, Expression> = {
+    bravo: 'preocupado',
+    chocado: 'chocado',
+    preocupado: 'preocupado',
+    feliz: 'feliz',
+    neutro: 'neutro',
+    cansado: 'preocupado',
+    confiante: 'neutro',
+  }
+  return toSpeaker[speaker]
+}
 
 export function Game({
   state,
@@ -79,6 +104,7 @@ export function Game({
   })
 
   const expression = outcome?.reaction ?? view.expression
+  const heroExpression = heroReaction(view.expression, outcome?.delta ?? null, state.stats.energia)
   const delta = outcome?.delta ?? (state.arrivals.length ? state.arrivals.reduce<Effects>((acc, a) => ({ ...acc, ...a.delta }), {}) : null)
   const endsPart = (state.sceneIndex + 1) % RULES.scenesPerPart === 0
   const isLast = state.sceneIndex === scenes.length - 1
@@ -106,6 +132,7 @@ export function Game({
       <main className="game-main" id="conteudo">
         <div className="scene-head">
           <p className="scene-count">
+            <span className="scene-job">{pack.name} · </span>
             {pack.parts[scene.part - 1].name} · decisão {state.sceneIndex + 1} de {scenes.length}
           </p>
           <h1 ref={titleRef} tabIndex={-1} className="scene-title">
@@ -114,6 +141,7 @@ export function Game({
           <p className="scene-context">{view.context}</p>
         </div>
 
+        <div className="arrivals">
         <AnimatePresence>
           {state.arrivals.map((a, i) => (
             <motion.aside
@@ -135,8 +163,16 @@ export function Game({
             </motion.aside>
           ))}
         </AnimatePresence>
+        </div>
 
-        <SceneStage pack={pack} scene={scene} context={view.context} lines={view.lines} expression={expression} />
+        <SceneStage
+          pack={pack}
+          scene={scene}
+          lines={view.lines}
+          expression={expression}
+          heroExpression={heroExpression}
+          reading={choosing && isRemote(scene)}
+        />
 
         <section className="decision" aria-label="Sua decisão">
           {choosing ? (
